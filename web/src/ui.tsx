@@ -24,7 +24,7 @@ export function Icon({ name }: { name: keyof typeof PATHS }) {
 }
 
 export const VERDICT_ICON = { verified: "check", review: "question", blocked: "cross", neutral: "half" } as const;
-const COVERAGE_ICON = { covered: "check", partial: "half", gap: "cross" } as const;
+const COVERAGE_ICON = { covered: "check", partial: "half", gap: "cross", unclear: "question" } as const;
 
 export function VerdictTag({ verdict }: { verdict: Verdict }) {
   const { m } = useText();
@@ -56,17 +56,17 @@ export function useDates() {
     item.start ? `${item.start} – ${!item.end || item.end === "present" ? t("present") : item.end}` : "";
 }
 
-/** A receipt: the torn edge is used for evidence and for nothing else. */
-export function Receipt({ item, fact, reference, lang }: { item: Item; fact: number; reference: string; lang: Lang }) {
+/** A receipt: the torn edge is used for evidence and for nothing else. `short` leaves out what the page already says. */
+export function Receipt({ item, fact, reference, lang, short }: { item: Item; fact: number; reference: string; lang: Lang; short?: boolean }) {
   const dates = useDates();
   return (
-    <article className="receipt">
+    <article className="receipt" id={short ? reference : undefined}>
       <header>
-        <span>{pick(item.org ?? item.title, lang)}</span>
-        <code>{reference}</code>
+        {!short && <span>{pick(item.org ?? item.title, lang)}</span>}
+        {short ? <code>{reference}</code> : <a href={`#/evidence/${reference}`}><code>{reference}</code></a>}
       </header>
       <p>{pick(item.facts[fact], lang)}</p>
-      <footer>{dates(item)}</footer>
+      {!short && <footer>{[dates(item), item.skills.join(lang === "zh" ? "、" : ", ")].filter(Boolean).map((text) => <span key={text}>{text}</span>)}</footer>}
     </article>
   );
 }
@@ -146,5 +146,31 @@ export function Field(props: {
       <span>{props.label}{props.optional && <small>{t("optional")}</small>}</span>
       {props.rows ? <textarea rows={props.rows} {...shared} /> : <input type={props.type ?? "text"} {...shared} />}
     </label>
+  );
+}
+
+/** Text that survives leaving the page. It is kept in this browser until it is saved or discarded. */
+export function useStash(key: string, original: string) {
+  const name = `claimcv.unsaved.${key}`;
+  const [text, setText] = useState(() => localStorage.getItem(name) ?? original);
+  const change = (next: string) => {
+    if (next === original) localStorage.removeItem(name);
+    else localStorage.setItem(name, next);
+    setText(next);
+  };
+  const clear = () => localStorage.removeItem(name);
+  return { text, change, clear, dirty: text !== original };
+}
+export const hasStash = (key: string) => localStorage.getItem(`claimcv.unsaved.${key}`) !== null;
+
+export function Confirm({ title, action, onYes, onNo, no }: { title: string; action: string; onYes: () => void; onNo: () => void; no?: string }) {
+  const { t } = useText();
+  return (
+    <Dialog title={title} onClose={onNo}>
+      <footer>
+        <button className="button" onClick={onNo}>{no ?? t("cancel")}</button>
+        <button className="button danger" onClick={onYes}>{action}</button>
+      </footer>
+    </Dialog>
   );
 }

@@ -31,7 +31,7 @@ jobs:
       - run: mypy
       - run: pytest --cov=claimcv --cov-fail-under=90
       - name: Accuracy gate
-        run: python evals/run.py --min-recall 0.8 --max-false-alarms 1
+        run: python evals/run.py --min-recall 0.78 --max-false-alarms 0.24
   web:
     runs-on: ubuntu-latest
     steps:

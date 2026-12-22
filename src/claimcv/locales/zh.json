@@ -61,7 +61,11 @@
     "origin_not_allowed": "不允许从这个地址访问",
     "offline": "ClaimCV 没有运行"
   },
-  "decision": { "pursue": "值得申请", "consider": "可以考虑", "skip": "匹配较弱" },
+  "decision": {
+    "pursue": "值得申请",
+    "consider": "可以考虑",
+    "skip": "匹配较弱"
+  },
   "status": {
     "inbox": "新职位",
     "preparing": "准备中",
@@ -71,8 +75,18 @@
     "rejected": "未通过",
     "dropped": "已放弃"
   },
-  "coverage": { "covered": "有证据", "partial": "部分", "gap": "缺口" },
-  "verdict": { "verified": "已核实", "review": "待确认", "blocked": "已拦下", "neutral": "非陈述" },
+  "coverage": {
+    "covered": "有证据",
+    "partial": "部分",
+    "gap": "缺口",
+    "unclear": "无法判断"
+  },
+  "verdict": {
+    "verified": "已核实",
+    "review": "需复核",
+    "blocked": "已拦下",
+    "neutral": "非陈述"
+  },
   "ui": {
     "jobs": "职位",
     "evidence": "证据",
@@ -139,11 +153,24 @@
     "view_source": "源文件",
     "unsaved": "有未保存的修改",
     "blocked_count": "{value} 句拦下",
-    "review_count": "{value} 句待确认",
-    "verified_count": "{value} 句已核实"
+    "review_count": "{value} 句需复核",
+    "verified_count": "{value} 句已核实",
+    "discard_question": "放弃修改？",
+    "discard": "放弃",
+    "keep_editing": "继续编辑",
+    "delete_board_question": "移除 {value}？",
+    "writing": "正在写",
+    "add_evidence": "添加证据",
+    "insert_example": "插入示例",
+    "import_resume": "导入 JSON Resume",
+    "next": "下一句",
+    "previous": "上一句",
+    "export_question": "还有 {value} 句没有解决",
+    "checking": "核对中",
+    "draft_language": "文稿语言"
   },
   "cli": {
-    "summary": "拦下 {blocked} 句，待确认 {review} 句，已核实 {verified} 句",
+    "summary": "拦下 {blocked} 句，需复核 {review} 句，已核实 {verified} 句",
     "running": "ClaimCV 已启动：{url}",
     "scan_result": "读取 {seen} 个职位，新增 {added} 个",
     "wrote": "已写入 {path}"

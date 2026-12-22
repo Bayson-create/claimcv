@@ -18,14 +18,19 @@ from claimcv.core.jobs import parse_job
 from claimcv.core.models import Profile, Verdict
 
 HERE = Path(__file__).parent
+# "blind" is the honest number: nobody may tune the rules on it.
+SPLITS = ["dev", "heldout", "nurse", "analyst", "blind"]
 FLAGGED = {Verdict.review, Verdict.blocked}
 
 
 def evaluate(name: str) -> dict[str, object]:
     data = json.loads((HERE / f"{name}.json").read_text(encoding="utf-8"))
-    profile = Profile.model_validate(yaml.safe_load((HERE / data["profile"]).read_text(encoding="utf-8")))
-    index = EvidenceIndex(profile, data["today"])
-    job = parse_job(data["job"]["text"], title=data["job"]["title"], org=data["job"]["org"])
+    source = data["profile"]
+    if source.endswith(".yaml"):
+        source = (HERE / source).read_text(encoding="utf-8")
+    index = EvidenceIndex(Profile.model_validate(yaml.safe_load(source)), data["today"])
+    posting = data.get("job")
+    job = parse_job(posting["text"], title=posting["title"], org=posting["org"]) if posting else None
     caught = blocked = alarms = wrong_blocks = supported = unsupported = 0
     misses: list[str] = []
     for case in data["cases"]:
@@ -63,12 +68,12 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--misses", action="store_true")
-    parser.add_argument("--split", choices=["dev", "heldout"], action="append")
+    parser.add_argument("--split", choices=SPLITS, action="append")
     parser.add_argument("--min-recall", type=float, default=0.0)
     parser.add_argument("--max-false-alarms", type=float, default=1.0)
     args = parser.parse_args()
     failed = False
-    for split in args.split or ["dev", "heldout"]:
+    for split in args.split or SPLITS:
         result = evaluate(split)
         misses = result.pop("misses")
         print(json.dumps(result))

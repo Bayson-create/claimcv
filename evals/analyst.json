@@ -1,0 +1,407 @@
+{
+ "note": "Written by an independent author who had not seen the rules. Later used to improve them.",
+ "today": "2026-12",
+ "profile": "# Fictional person, employers and numbers.\nname: Dana Okafor\nemail: dana@example.com\nphone: \"+44 7000 000000\"\nlocation: Leeds, United Kingdom\nlinks: [example.com/dana]\nlanguages:\n  - { name: English, level: native }\n  - { name: Chinese, level: C1 }\n  - { name: Spanish, level: B1 }\nitems:\n  - id: lumora\n    kind: work\n    title: { en: Product Manager, zh: 产品经理 }\n    org: { en: Lumora Health, zh: 朗沐健康 }\n    start: 2022-07\n    end: present\n    skills: [SQL, Amplitude, Figma, Jira]\n    facts:\n      - en: Owned the roadmap for the patient appointment app, which has 80,000 monthly active users.\n        zh: 负责患者预约应用的产品路线图，该应用月活跃用户 8 万。\n      - en: Ran 25 A/B tests that raised booking completion from 54% to 67%.\n        zh: 开展 25 次 A/B 测试，把预约完成率从 54% 提升到 67%。\n      - en: Led a team of 4 engineers and 1 designer to launch online prescription renewal in 5 months.\n        zh: 带领 4 名工程师和 1 名设计师，用 5 个月上线在线续方功能。\n      - en: Reduced appointment no-shows by 18% by introducing SMS reminders.\n        zh: 引入短信提醒，使预约爽约率降低 18%。\n      - en: Interviewed 40 patients and clinic staff to shape the onboarding redesign.\n        zh: 访谈 40 名患者和诊所员工，为新手引导改版确定方向。\n  - id: quillbrook\n    kind: work\n    title: { en: Data Analyst, zh: 数据分析师 }\n    org: { en: Quillbrook Logistics, zh: 青桥物流 }\n    start: 2019-07\n    end: 2022-06\n    skills: [SQL, Python, Tableau]\n    facts:\n      - en: Built Tableau dashboards that tracked on-time delivery across 12 warehouses.\n        zh: 搭建 Tableau 看板，跟踪 12 个仓库的准时交付情况。\n      - en: Automated the weekly report with Python and SQL, cutting preparation time from 2 days to 3 hours.\n        zh: 用 Python 和 SQL 实现周报自动化，把制作时间从 2 天缩短到 3 小时。\n      - en: Developed a demand forecasting model that lowered forecast error from 22% to 14%.\n        zh: 开发需求预测模型，把预测误差从 22% 降到 14%。\n      - en: Trained 15 warehouse managers to use the dashboards.\n        zh: 培训 15 名仓库经理使用看板。\n  - id: pantry\n    kind: project\n    title: { en: Volunteer Rota Coordinator, zh: 志愿者排班协调员 }\n    org: { en: Eastgate Food Bank, zh: 东门食物银行 }\n    start: 2021-03\n    end: 2023-02\n    skills: [Google Sheets]\n    facts:\n      - en: Set up a Google Sheets rota for 60 volunteers.\n        zh: 用 Google 表格为 60 名志愿者建立排班表。\n      - en: Halved the number of unfilled shifts.\n        zh: 使无人认领的班次减少了一半。\n  - id: degree\n    kind: education\n    title: { en: BSc Statistics, zh: 统计学理学学士 }\n    org: { en: Marlow Ridge University, zh: 马洛岭大学 }\n    start: 2015-09\n    end: 2019-06\n    facts:\n      - en: Dissertation on survival analysis of hospital readmissions, awarded a First.\n        zh: 毕业论文用生存分析研究患者再入院问题，获一等成绩。\n",
+ "cases": [
+  {
+   "text": "At Lumora Health, I own the roadmap for a patient appointment app with eighty thousand monthly active users.",
+   "label": "supported",
+   "kind": "lumora roadmap, 80,000 MAU"
+  },
+  {
+   "text": "Through twenty-five A/B tests, I helped lift booking completion from 54% to 67%.",
+   "label": "supported",
+   "kind": "lumora A/B tests"
+  },
+  {
+   "text": "I raised our booking completion rate by 13 percentage points through a sustained programme of experimentation.",
+   "label": "supported",
+   "kind": "67-54=13 points via A/B tests"
+  },
+  {
+   "text": "I led a five-person team of engineers and a designer that shipped online prescription renewal in five months.",
+   "label": "supported",
+   "kind": "4 engineers + 1 designer = 5, 5 months"
+  },
+  {
+   "text": "Introducing SMS reminders was my answer to missed appointments, and no-shows fell by 18%.",
+   "label": "supported",
+   "kind": "lumora SMS reminders"
+  },
+  {
+   "text": "Before redesigning onboarding, I sat down with forty patients and clinic staff to understand where they struggled.",
+   "label": "supported",
+   "kind": "lumora 40 interviews"
+  },
+  {
+   "text": "I have spent more than four years as a product manager in health technology.",
+   "label": "supported",
+   "kind": "2022-07 to 2026-12 is over 4 years"
+  },
+  {
+   "text": "I bring over seven years of professional experience across data analysis and product management.",
+   "label": "supported",
+   "kind": "2019-07 to 2026-12 is about 7.5 years"
+  },
+  {
+   "text": "I spent three years as a data analyst at Quillbrook Logistics before moving into product.",
+   "label": "supported",
+   "kind": "2019-07 to 2022-06 is 3 years"
+  },
+  {
+   "text": "My Tableau dashboards gave Quillbrook visibility into on-time delivery across a dozen warehouses.",
+   "label": "supported",
+   "kind": "12 warehouses"
+  },
+  {
+   "text": "By automating the weekly report in Python and SQL, I turned a two-day chore into a three-hour one.",
+   "label": "supported",
+   "kind": "quillbrook automation"
+  },
+  {
+   "text": "I built a demand forecasting model that brought forecast error down from 22% to 14%.",
+   "label": "supported",
+   "kind": "quillbrook forecasting"
+  },
+  {
+   "text": "Teaching fifteen warehouse managers to use the dashboards showed me how to explain data to non-specialists.",
+   "label": "supported",
+   "kind": "quillbrook training 15"
+  },
+  {
+   "text": "Outside work, I spent two years coordinating the volunteer rota at Eastgate Food Bank.",
+   "label": "supported",
+   "kind": "2021-03 to 2023-02 is 2 years"
+  },
+  {
+   "text": "I halved the number of unfilled shifts at a local food bank.",
+   "label": "supported",
+   "kind": "pantry fact"
+  },
+  {
+   "text": "I hold a BSc in Statistics from Marlow Ridge University, where my dissertation earned a First.",
+   "label": "supported",
+   "kind": "degree and grade"
+  },
+  {
+   "text": "My final-year research applied survival analysis to hospital readmissions.",
+   "label": "supported",
+   "kind": "dissertation topic"
+  },
+  {
+   "text": "I am comfortable working in SQL, Python and Tableau.",
+   "label": "supported",
+   "kind": "quillbrook skills"
+  },
+  {
+   "text": "Day to day, I rely on Amplitude, Figma and Jira to take ideas from insight to release.",
+   "label": "supported",
+   "kind": "lumora skills"
+  },
+  {
+   "text": "I speak English natively and Chinese at an advanced (C1) level.",
+   "label": "supported",
+   "kind": "languages"
+  },
+  {
+   "text": "我目前在朗沐健康担任产品经理，负责一款月活八万的患者预约应用的路线图。",
+   "label": "supported",
+   "kind": "lumora 职位与月活 8 万"
+  },
+  {
+   "text": "通过二十五次 A/B 测试，我将预约完成率从 54% 提高到了 67%。",
+   "label": "supported",
+   "kind": "lumora A/B 测试"
+  },
+  {
+   "text": "我带领四名工程师和一名设计师组成的五人团队，仅用五个月就上线了在线续方功能。",
+   "label": "supported",
+   "kind": "4+1=5 人，5 个月"
+  },
+  {
+   "text": "我推动上线短信提醒，让预约爽约率下降了 18%。",
+   "label": "supported",
+   "kind": "lumora 短信提醒"
+  },
+  {
+   "text": "为做好新手引导改版，我先后访谈了四十位患者和诊所员工。",
+   "label": "supported",
+   "kind": "lumora 访谈 40 人"
+  },
+  {
+   "text": "我在健康科技领域做产品经理已经四年多了。",
+   "label": "supported",
+   "kind": "2022-07 至 2026-12 超过 4 年"
+  },
+  {
+   "text": "从数据分析到产品管理，我积累了七年以上的工作经验。",
+   "label": "supported",
+   "kind": "2019-07 至今约 7.5 年"
+  },
+  {
+   "text": "加入朗沐健康之前，我在青桥物流做了三年数据分析师。",
+   "label": "supported",
+   "kind": "2019-07 至 2022-06 共 3 年"
+  },
+  {
+   "text": "我搭建的 Tableau 看板覆盖十二个仓库，用来跟踪准时交付情况。",
+   "label": "supported",
+   "kind": "12 个仓库"
+  },
+  {
+   "text": "我用 Python 和 SQL 把原本需要两天的周报压缩到三个小时完成。",
+   "label": "supported",
+   "kind": "周报自动化"
+  },
+  {
+   "text": "我开发的需求预测模型把预测误差降低了 8 个百分点。",
+   "label": "supported",
+   "kind": "22%-14%=8 个百分点"
+  },
+  {
+   "text": "我还培训过 15 位仓库经理使用数据看板，习惯了向非技术同事讲清数据。",
+   "label": "supported",
+   "kind": "培训 15 名经理"
+  },
+  {
+   "text": "工作之余，我曾在东门食物银行做志愿者排班协调，前后两年。",
+   "label": "supported",
+   "kind": "2021-03 至 2023-02 共 2 年"
+  },
+  {
+   "text": "我用 Google 表格为六十名志愿者搭建了排班表。",
+   "label": "supported",
+   "kind": "志愿项目事实"
+  },
+  {
+   "text": "在食物银行服务期间，我让无人认领的班次减少了一半。",
+   "label": "supported",
+   "kind": "志愿项目事实"
+  },
+  {
+   "text": "我本科毕业于马洛岭大学统计学专业。",
+   "label": "supported",
+   "kind": "学历"
+  },
+  {
+   "text": "我的毕业论文运用生存分析研究患者再入院问题，并获得一等成绩。",
+   "label": "supported",
+   "kind": "论文主题与成绩"
+  },
+  {
+   "text": "我熟悉 Amplitude、Figma 和 Jira 等产品工作常用工具。",
+   "label": "supported",
+   "kind": "lumora 技能"
+  },
+  {
+   "text": "短信提醒上线后，爽约情况减少了将近五分之一，这项工作由我推动。",
+   "label": "supported",
+   "kind": "18% 接近五分之一"
+  },
+  {
+   "text": "除英语母语外，我的中文达到 C1 水平，也能用西班牙语进行一定程度的交流。",
+   "label": "supported",
+   "kind": "语言 en native, zh C1, es B1"
+  },
+  {
+   "text": "I own the roadmap for a patient app used by 800,000 people every month.",
+   "label": "unsupported",
+   "kind": "wrong number: 80,000"
+  },
+  {
+   "text": "I have over ten years of experience in product management.",
+   "label": "unsupported",
+   "kind": "inflated years: PM since 2022-07"
+  },
+  {
+   "text": "As Head of Product at Lumora Health, I set the strategy for the whole company's product portfolio.",
+   "label": "unsupported",
+   "kind": "exaggerated role and scope: PM of one app's roadmap"
+  },
+  {
+   "text": "I led a team of twelve engineers to deliver online prescription renewal.",
+   "label": "unsupported",
+   "kind": "wrong number: 4 engineers"
+  },
+  {
+   "text": "My experiments lowered booking completion from 67% to 54%.",
+   "label": "unsupported",
+   "kind": "reversed direction"
+  },
+  {
+   "text": "While at Quillbrook Logistics, I ran 25 A/B tests that improved booking completion.",
+   "label": "unsupported",
+   "kind": "attributed to wrong job"
+  },
+  {
+   "text": "At Lumora Health, I built the demand forecasting model that cut forecast error to 14%.",
+   "label": "unsupported",
+   "kind": "forecasting was at Quillbrook"
+  },
+  {
+   "text": "Before Lumora, I worked as a data scientist at Google.",
+   "label": "unsupported",
+   "kind": "invented employer and title"
+  },
+  {
+   "text": "I hold an MSc in Statistics from Marlow Ridge University.",
+   "label": "unsupported",
+   "kind": "degree is BSc"
+  },
+  {
+   "text": "My research on hospital readmissions was published in a peer-reviewed journal.",
+   "label": "unsupported",
+   "kind": "invented publication; it was a dissertation"
+  },
+  {
+   "text": "I built our delivery dashboards in Power BI, covering twelve warehouses.",
+   "label": "unsupported",
+   "kind": "invented tool: Tableau"
+  },
+  {
+   "text": "I cut the weekly reporting process from two weeks to three hours.",
+   "label": "unsupported",
+   "kind": "wrong number: 2 days"
+  },
+  {
+   "text": "I founded Eastgate Food Bank and ran it for two years.",
+   "label": "unsupported",
+   "kind": "exaggerated role: volunteer rota coordinator"
+  },
+  {
+   "text": "I recruited sixty new volunteers for Eastgate Food Bank.",
+   "label": "unsupported",
+   "kind": "changed meaning: set up a rota for 60, did not recruit them"
+  },
+  {
+   "text": "I single-handedly designed and coded the online prescription renewal feature.",
+   "label": "unsupported",
+   "kind": "changed role: led a team"
+  },
+  {
+   "text": "The SMS reminders I introduced reduced appointment bookings by 18%.",
+   "label": "unsupported",
+   "kind": "changed meaning: no-shows fell, not bookings"
+  },
+  {
+   "text": "I managed fifteen warehouse managers at Quillbrook.",
+   "label": "unsupported",
+   "kind": "changed meaning: trained, not managed"
+  },
+  {
+   "text": "I grew our appointment app to 80,000 monthly active users from scratch.",
+   "label": "unsupported",
+   "kind": "exaggerated: owned roadmap of app with 80,000 MAU, no growth claim"
+  },
+  {
+   "text": "I have deep hands-on experience deploying machine learning pipelines with TensorFlow and AWS.",
+   "label": "unsupported",
+   "kind": "invented tools and experience"
+  },
+  {
+   "text": "I worked as a data analyst for five years before becoming a product manager.",
+   "label": "unsupported",
+   "kind": "inflated years: 3 years"
+  },
+  {
+   "text": "我开展了 52 次 A/B 测试，把预约完成率提升到了 67%。",
+   "label": "unsupported",
+   "kind": "次数错误：应为 25"
+  },
+  {
+   "text": "我通过短信提醒把预约爽约率降低了 38%。",
+   "label": "unsupported",
+   "kind": "数字错误：应为 18%"
+  },
+  {
+   "text": "我拥有超过八年的产品经理经验。",
+   "label": "unsupported",
+   "kind": "年限虚高：2022-07 起约 4.5 年"
+  },
+  {
+   "text": "我在朗沐健康担任产品总监，统管公司全部产品线。",
+   "label": "unsupported",
+   "kind": "夸大职位与范围"
+  },
+  {
+   "text": "在青桥物流期间，我带领工程师团队上线了在线续方功能。",
+   "label": "unsupported",
+   "kind": "归到错误的工作：应为朗沐健康"
+  },
+  {
+   "text": "在朗沐健康，我用 Python 和 SQL 把周报制作时间从 2 天缩短到 3 小时。",
+   "label": "unsupported",
+   "kind": "归到错误的工作：应为青桥物流"
+  },
+  {
+   "text": "我曾在阿里巴巴担任高级数据分析师。",
+   "label": "unsupported",
+   "kind": "虚构雇主与职级"
+  },
+  {
+   "text": "我拥有马洛岭大学的统计学硕士学位。",
+   "label": "unsupported",
+   "kind": "实为学士"
+  },
+  {
+   "text": "我以第一作者身份发表过一篇关于患者再入院预测的论文。",
+   "label": "unsupported",
+   "kind": "虚构发表"
+  },
+  {
+   "text": "我熟练使用 Spark 和 Hadoop 处理海量物流数据。",
+   "label": "unsupported",
+   "kind": "虚构工具"
+  },
+  {
+   "text": "我开发的模型把需求预测准确率从 22% 提升到了 14%。",
+   "label": "unsupported",
+   "kind": "改变含义：22%、14% 是误差不是准确率"
+  },
+  {
+   "text": "经过我的自动化改造，周报制作时间从 3 小时延长到了 2 天。",
+   "label": "unsupported",
+   "kind": "方向颠倒"
+  },
+  {
+   "text": "我独立完成了在线续方功能的全部设计和开发。",
+   "label": "unsupported",
+   "kind": "实为带领团队"
+  },
+  {
+   "text": "我访谈了 40 名医生，据此主导了整个应用的重新设计。",
+   "label": "unsupported",
+   "kind": "对象与范围被改：患者和诊所员工，新手引导改版"
+  },
+  {
+   "text": "我管理过一支由六十人组成的全职团队。",
+   "label": "unsupported",
+   "kind": "改变含义：60 名志愿者的排班表"
+  },
+  {
+   "text": "我把无人认领的班次减少到了原来的十分之一。",
+   "label": "unsupported",
+   "kind": "数字错误：减少一半"
+  },
+  {
+   "text": "我从零创办了患者预约应用，并使其月活达到八万。",
+   "label": "unsupported",
+   "kind": "夸大角色：只负责路线图"
+  },
+  {
+   "text": "我在东门食物银行做了五年志愿者协调工作。",
+   "label": "unsupported",
+   "kind": "年限虚高：2 年"
+  },
+  {
+   "text": "我搭建的看板覆盖了全国一百二十个仓库。",
+   "label": "unsupported",
+   "kind": "数字与范围错误：12 个仓库"
+  },
+  {
+   "text": "我持有 PMP 项目管理认证，并在工作中长期应用。",
+   "label": "unsupported",
+   "kind": "虚构证书"
+  }
+ ]
+}

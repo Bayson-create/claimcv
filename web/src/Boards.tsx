@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api, type Source } from "./api";
 import { useText } from "./i18n";
-import { Dialog, Field, Icon, Pending, useErrorText, useLoad } from "./ui";
+import { Confirm, Dialog, Field, Icon, Pending, useErrorText, useLoad } from "./ui";
 
 export function Boards() {
   const { t } = useText();
@@ -14,8 +14,8 @@ export function Boards() {
         <h1>{t("boards")}</h1>
         <button className="button primary" onClick={() => setAdding(true)}><Icon name="plus" />{t("add_board")}</button>
       </div>
-      {data.length === 0 && <p className="empty">{t("no_boards")}</p>}
-      <ul className="boards">{data.map((source) => <Board key={source.id} source={source} reload={reload} />)}</ul>
+      {data.length === 0 ? <p className="empty">{t("no_boards")}</p>
+        : <ul className="boards">{data.map((source) => <Board key={source.id} source={source} reload={reload} />)}</ul>}
       {adding && <AddBoard onClose={() => setAdding(false)} onSaved={() => { setAdding(false); void reload(); }} />}
     </div>
   );
@@ -25,6 +25,7 @@ function Board({ source, reload }: { source: Source; reload: () => Promise<void>
   const { t, lang } = useText();
   const describe = useErrorText();
   const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
   const scan = () => {
     setBusy(true);
@@ -44,9 +45,11 @@ function Board({ source, reload }: { source: Source; reload: () => Promise<void>
         {message && <span role="status" className={message.bad ? "error" : "good"}>{message.text}</span>}
       </div>
       <button className="button" disabled={busy} onClick={scan}>{t(busy ? "scanning" : "scan")}</button>
-      <button className="button quiet square" aria-label={`${t("delete")} ${source.org}`} onClick={() => void api.deleteSource(source.id).then(reload)}>
+      <button className="button quiet square" aria-label={`${t("delete")} ${source.org}`} onClick={() => setRemoving(true)}>
         <Icon name="trash" />
       </button>
+      {removing && <Confirm title={t("delete_board_question", { value: source.org })} action={t("delete")} onNo={() => setRemoving(false)}
+        onYes={() => void api.deleteSource(source.id).then(reload)} />}
     </li>
   );
 }

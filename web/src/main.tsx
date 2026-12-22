@@ -62,12 +62,12 @@ function App() {
   const job = /^\/jobs\/(\d+)$/.exec(route);
   const pages = [
     { href: "#/", label: t("jobs"), active: route === "/" || job !== null },
-    { href: "#/evidence", label: t("evidence"), active: route === "/evidence" },
+    { href: "#/evidence", label: t("evidence"), active: route.startsWith("/evidence") },
     { href: "#/boards", label: t("boards"), active: route === "/boards" },
   ];
   return (
     <LangContext value={lang}>
-      <header className="top">
+      <header className="top"><div>
         <a className="brand" href="#/"><img src="/icon.svg" alt="" width="24" height="24" />ClaimCV</a>
         <nav>
           {pages.map((page) => (
@@ -80,10 +80,10 @@ function App() {
             <Icon name={theme === "light" ? "moon" : "sun"} />
           </button>
         </div>
-      </header>
+      </div></header>
       <main>
         {job ? <JobPage key={job[1]} id={Number(job[1])} />
-          : route === "/evidence" ? <Evidence />
+          : route.startsWith("/evidence") ? <Evidence focus={route.split("/")[2]} />
           : route === "/boards" ? <Boards />
           : <Jobs />}
       </main>

@@ -122,6 +122,13 @@ def test_profile_errors_point_at_the_problem(client: TestClient) -> None:
     assert client.put("/api/profile", json={"source": good["source"], "base_version": 1}).status_code == 409
 
 
+def test_resume_import_does_not_save(client: TestClient) -> None:
+    answer = client.post("/api/profile/import", json={"resume": json.dumps(RESUME)})
+    assert "Cut cost by 5%" in answer.json()["source"]
+    assert client.get("/api/profile").json()["version"] == 1
+    assert client.post("/api/profile/import", json={"resume": "x"}).json()["code"] == "resume_not_json"
+
+
 def test_other_sites_cannot_reach_the_api(client: TestClient) -> None:
     assert client.get("/api/jobs", headers={"Host": "evil.example"}).status_code == 403
     assert client.get("/api/jobs", headers={"Origin": "https://evil.example"}).status_code == 403

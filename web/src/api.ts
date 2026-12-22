@@ -78,6 +78,7 @@ export const api = {
     `/api/jobs/${id}/${kind}/export?format=${format}${acknowledge ? "&acknowledge=true" : ""}`,
   profile: () => call<Profile>("GET", "/profile"),
   saveProfile: (source: string, base_version: number) => call<Profile>("PUT", "/profile", { source, base_version }),
+  importResume: (resume: string) => call<{ source: string }>("POST", "/profile/import", { resume }),
   sources: () => call<Source[]>("GET", "/sources"),
   addSource: (board: string, org: string) => call<{ id: number }>("POST", "/sources", { board, org }),
   deleteSource: (id: number) => call<void>("DELETE", `/sources/${id}`),

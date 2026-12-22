@@ -116,6 +116,7 @@ class Coverage(str, Enum):
     covered = "covered"
     partial = "partial"
     gap = "gap"
+    unclear = "unclear"  # nothing in the requirement can be compared with facts
 
 
 class RequirementMatch(Strict):

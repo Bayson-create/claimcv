@@ -303,31 +303,40 @@ _SCALE = {
     "bn": 1e9,
     "billion": 1e9,
 }
-_WORDS = {
-    "two": 2,
-    "three": 3,
-    "four": 4,
-    "five": 5,
-    "six": 6,
-    "seven": 7,
-    "eight": 8,
-    "nine": 9,
-    "ten": 10,
-    "eleven": 11,
-    "twelve": 12,
-    "twenty": 20,
-    "thirty": 30,
-    "fifty": 50,
-    "两": 2,
-    "三": 3,
-    "四": 4,
-    "五": 5,
-    "六": 6,
-    "七": 7,
-    "八": 8,
-    "九": 9,
-    "十": 10,
-}
+_TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety"
+_SMALL = (
+    "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
+    " seventeen eighteen nineteen"
+)
+_WORDS = {word: value for value, word in enumerate(_SMALL.split(), start=1)}
+_WORDS |= {word: 20 + 10 * i for i, word in enumerate(_TENS.split("|"))}
+_WORDS["a"] = 1
+_HANZI = {"一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+_HANZI_SCALE = {"十": 10, "百": 100, "千": 1000}
+
+
+def _english(words: str) -> float:
+    """'twenty-four' is 24, 'two dozen' is 24, 'three hundred' is 300."""
+    first, _, second = re.sub(r"[\s\-]+", " ", words).partition(" ")
+    if second in {"dozen", "hundred"}:
+        return _WORDS.get(first, 0) * (12 if second == "dozen" else 100)
+    return _WORDS[first] + _WORDS.get(second, 0)
+
+
+def _chinese(numeral: str) -> float:
+    """'二十四' is 24, '一百二十' is 120. Loose digits such as '三四' are approximations: no value."""
+    total, digit = 0, 0
+    for char in numeral:
+        if char in _HANZI:
+            if digit:
+                return 0
+            digit = _HANZI[char]
+        else:
+            total += (digit or 1) * _HANZI_SCALE[char]
+            digit = 0
+    return total + digit
+
+
 _FACTORS = {
     "doubled": 2,
     "doubling": 2,
@@ -338,23 +347,35 @@ _FACTORS = {
     "翻番": 2,
 }
 _UNIT = (
-    r"%|％|percent\b|per cent\b|个百分点|x\b|×|倍|times\b|fold\b|-fold\b|"
+    r"%|％|percentage points?\b|percent\b|per cent\b|pp\b|个百分点|x\b|×|倍|times\b|fold\b|-fold\b|"
     r"milliseconds?\b|ms\b|seconds?\b|secs?\b|s\b|minutes?\b|mins?\b|hours?\b|hrs?\b|h\b|days?\b|"
     r"weeks?\b|months?\b|years?\b|毫秒|秒|分钟|个?小时|天|周|个月|年"
 )
 _NUMBER = re.compile(
-    r"(?<![\w.])(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
+    r"(?<![A-Za-z0-9_.])(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
     r"(?:\s*(?P<scale>thousand\b|million\b|billion\b|bn\b|[kKMB]\b|[千万亿]))?"
     rf"(?:[\s\-]*(?P<unit>{_UNIT}))?",
 )
+_ONES = "one|two|three|four|five|six|seven|eight|nine"
 _WORD_NUMBER = re.compile(
-    r"\b(?P<en>two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|fifty)\b"
+    rf"\b(?P<en>(?:{_TENS})(?:[\s\-](?:{_ONES}))?|(?:a|two|three|four|five|several)\s+dozen|"
+    r"two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|"
+    r"seventeen|eighteen|nineteen|(?:a|one|two|three|four|five|six|seven|eight|nine)\s+hundred)\b"
+    r"(?:\s+(?P<scale>thousand|million|billion)\b)?"
     rf"(?:[\s\-]+(?P<unit>{_UNIT}))?"
-    rf"|(?P<zh>[两三四五六七八九十])(?=[个名位项套种次家条人年])(?P<zunit>个月|年)?",
+    r"|(?P<zh>[一二两三四五六七八九十百千]*[两三四五六七八九十百千][一二三四五六七八九十百千]*)"
+    r"(?P<zunit>个月|个?小时|分钟|年|天|周|秒|倍)?(?P<counted>[多余]?[个名位项套种次家条人张台例件座所支])?",
     re.I,
 )
 _MONTH = re.compile(r"(?<!\d)(?:19|20)\d{2}-(?:0[1-9]|1[0-2])(?!\d)")
 _FACTOR = re.compile("|".join(sorted(_FACTORS, key=len, reverse=True)), re.I)
+_HALF = re.compile(r"\bhalv(?:ed|ing)\b|\b(?:by|in) half\b|减半|(?:减少|降低|缩短|下降)了?一半", re.I)
+_FRACTION = re.compile(r"(?P<whole>[二两三四五六七八九十百]+|\d+)分之(?P<part>[一二两三四五六七八九十]+|\d+)")
+_ABOUT = re.compile(
+    r"(?:about|around|roughly|approximately|almost|nearly|close to|some|"
+    r"大约|约|近|将近|接近|差不多)\s*[$€£¥]?\s*$",
+    re.I,
+)
 _BOUND = re.compile(
     r"(?:more than|over|above|at least|exceeding|upwards of|超过|多于|逾|至少)\s*[$€£¥]?\s*$", re.I
 )
@@ -369,6 +390,12 @@ class Number:
     end: int
     context: frozenset[str]
     bounded: bool
+    about: bool = False
+
+    def near(self, other: Number) -> bool:
+        """Like `same`, but 'nearly 100' may stand for 97."""
+        close = abs(self.value - other.value) <= 0.12 * abs(other.value)
+        return self.same(other) or (self.about and self.dim == other.dim and close)
 
     def same(self, other: Number) -> bool:
         if self.dim != other.dim:
@@ -378,7 +405,7 @@ class Number:
 
 def _dimension(raw: str) -> tuple[str, float]:
     unit = raw.strip(" -").lower()
-    if unit in {"%", "％", "percent", "per cent", "个百分点"}:
+    if unit in {"%", "％", "percent", "per cent", "pp", "个百分点"} or unit.startswith("percentage point"):
         return "%", 1
     if unit in {"x", "×", "倍", "times", "fold"}:
         return "x", 1
@@ -413,6 +440,7 @@ def numbers(text: str) -> list[Number]:
                 end,
                 _context(text, end),
                 bool(_BOUND.search(text[:start])),
+                bool(_ABOUT.search(text[:start])),
             )
         )
 
@@ -420,8 +448,9 @@ def numbers(text: str) -> list[Number]:
     for match in months:
         year, month = map(int, match.group(0).split("-"))
         add(year * 12 + month, "month", match.start(), match.end())
+    taken = [*months, *_FRACTION.finditer(text)]
     for match in _NUMBER.finditer(text):
-        if any(m.start() <= match.start() < m.end() for m in months):
+        if any(m.start() <= match.start() < m.end() for m in taken):
             continue
         raw = match.group("num").replace(",", "")
         value = float(raw)
@@ -434,16 +463,39 @@ def numbers(text: str) -> list[Number]:
         dim, factor = _dimension(unit)
         add(value * (_SCALE[scale] if scale else 1) * factor, dim, match.start(), match.end())
     for match in _WORD_NUMBER.finditer(text):
-        word = (match.group("en") or match.group("zh")).lower()
-        dim, factor = _dimension(match.group("unit") or match.group("zunit") or "")
-        add(_WORDS[word] * factor, dim, match.start(), match.end())
+        unit = match.group("unit") or match.group("zunit") or ""
+        if match.group("zh"):
+            # 一, 十分 or 四川 are not quantities: a Chinese numeral needs a unit or a counted noun.
+            if not (unit or match.group("counted")) or not (amount := _chinese(match.group("zh"))):
+                continue
+        else:
+            amount = _english(match.group("en").lower()) * _SCALE.get((match.group("scale") or "").lower(), 1)
+        dim, factor = _dimension(unit)
+        end = (
+            match.end("zunit")
+            if match.group("zunit")
+            else match.end("zh")
+            if match.group("zh")
+            else match.end()
+        )
+        if amount:
+            add(amount * factor, dim, match.start(), end)
+    for match in _HALF.finditer(text):
+        add(50, "%", match.start(), match.end())
+    for match in _FRACTION.finditer(text):
+        whole, part = (
+            float(raw) if raw.isdigit() else _chinese(raw)
+            for raw in (match.group("whole"), match.group("part"))
+        )
+        if whole:
+            add(100 * part / whole, "%", match.start(), match.end())
     for match in _FACTOR.finditer(text):
         add(_FACTORS[match.group(0).lower()], "x", match.start(), match.end())
     return sorted(found, key=lambda n: n.start)
 
 
 _FROM_TO = re.compile(
-    r"\bfrom\b(?P<a>[^.;]{1,40}?)\bto\b(?P<b>[^.;,]{1,40})|从(?P<c>[^。；，]{1,20}?)(?:到|至|降至|升至|降到|缩短到|缩短至|提高到|提升到|提升至)(?P<d>[^。；，]{1,20})",
+    r"\bfrom\b(?P<a>[^.;]{1,40}?)\bto\b(?P<b>[^.;,]{1,40})|(?:从|由)(?P<c>[^。；，]{1,20}?)(?:到|至)了?(?P<d>[^。；，]{1,20})",
     re.I,
 )
 
@@ -457,3 +509,24 @@ def ranges(text: str) -> list[tuple[Number, Number]]:
         if left and right:
             pairs.append((left[0], right[0]))
     return pairs
+
+
+def derived(text: str) -> list[Number]:
+    """Numbers a reader can work out: 'from 54% to 67%' is 13 points, and 4 + 1 people are a team of 5."""
+    found: list[Number] = []
+
+    def add(value: float, dim: str) -> None:
+        found.append(Number(value, dim, "", 0, 0, frozenset(), False))
+
+    for before, after in ranges(text):
+        if before.dim != after.dim or not before.value or not after.value:
+            continue
+        gap = abs(before.value - after.value)
+        if before.dim == "%":
+            add(gap, "%")
+        add(round(100 * gap / before.value), "%")
+        add(round(max(before.value, after.value) / min(before.value, after.value), 1), "x")
+    counts = [n.value for n in numbers(text) if n.dim == ""]
+    if len(counts) == 2:
+        add(sum(counts), "")
+    return found

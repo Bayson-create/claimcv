@@ -7,18 +7,19 @@ test.beforeEach(async ({ page }) => {
 test("a blocked claim leads to its receipt and stops the export", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: /Senior Backend Engineer/ }).click();
-  await expect(page.locator(".slip")).toContainText("45% is not in your evidence");
-  await expect(page.locator(".slip .receipt")).toContainText("38%");
+  await expect(page.locator(".slips")).toContainText("45% is not in your evidence");
+  await expect(page.locator(".slips .receipt")).toContainText("38%");
   await page.getByRole("button", { name: "Export", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "This draft has blocked claims" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "4 sentences are not settled" })).toBeVisible();
 });
 
 test("fixing a sentence updates the verdict while typing and saves a version", async ({ page }) => {
   await page.goto("/#/jobs/3");
   await page.getByRole("button", { name: "Edit" }).click();
+  await expect(page.locator(".mirror mark.blocked")).toHaveCount(2);
   const letter = page.getByRole("textbox", { name: "Letter" });
   await letter.fill("Dear Norrland Grid team,\n\nI reduced PostgreSQL storage cost by 38%.");
-  await expect(page.locator(".editor .counts")).toHaveText("1 verified");
+  await expect(page.locator(".counts")).toHaveText("1 verified");
   await page.getByRole("button", { name: "Save" }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export", exact: true }).click();
@@ -33,7 +34,7 @@ test("the claim marks work from the keyboard", async ({ page }) => {
   await claim.focus();
   await page.keyboard.press("Enter");
   await expect(claim).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".slip")).toContainText("Verified");
+  await expect(page.locator(".slips")).toContainText("Verified");
 });
 
 test("a pasted posting becomes a Chinese letter with nothing blocked", async ({ page }) => {
@@ -59,9 +60,24 @@ test("language and theme are remembered", async ({ page }) => {
 
 test("an invalid evidence file names the line and keeps the text", async ({ page }) => {
   await page.goto("/#/evidence");
-  await page.getByRole("button", { name: "Source" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
   await page.getByRole("textbox").fill("name: A\nitems: [");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toContainText("Line");
   await expect(page.getByRole("textbox")).toHaveValue("name: A\nitems: [");
+});
+
+test("unsaved text survives leaving the page and is only discarded on request", async ({ page }) => {
+  await page.goto("/#/jobs/1");
+  await page.getByRole("button", { name: "Build CV" }).or(page.getByRole("button", { name: "Write letter" })).first().click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  const letter = page.getByRole("textbox", { name: "Letter" });
+  await letter.fill("Dear team,\n\nHalf a thought");
+  await page.getByRole("link", { name: "All jobs" }).click();
+  await page.goBack();
+  await expect(letter).toHaveValue(/Half a thought/);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Discard" }).click();
+  await page.reload();
+  await expect(page.locator(".paper")).not.toContainText("Half a thought");
 });

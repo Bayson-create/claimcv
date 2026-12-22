@@ -17,6 +17,8 @@ class Fact:
     ref: str
     item: str
     text: str
+    en: str
+    zh: str
     skills: frozenset[str]
     numbers: tuple[Number, ...]
 
@@ -57,6 +59,8 @@ class EvidenceIndex:
                     ref=f"{item.id}.{position}",
                     item=item.id,
                     text=fact.all,
+                    en=fact.en,
+                    zh=fact.zh,
                     skills=frozenset(skill_names(fact.all)),
                     numbers=tuple(numbers(fact.en) + numbers(fact.zh)),
                 )
@@ -90,17 +94,19 @@ class EvidenceIndex:
         parts = [profile.name, profile.location, " ".join(profile.links), languages]
         return " ".join([*parts, *(scope.text for scope in self.scopes.values())])
 
-    def years(self, skill: str | None = None) -> float:
+    def years(self, skill: str | None = None, items: list[str] | None = None) -> float:
         """Calendar years of work, counting overlapping jobs once."""
         covered: set[int] = set()
         for scope in self.scopes.values():
-            item = scope.item
-            if item.kind != "work" or not item.start or (skill and skill not in scope.skills):
+            entry = scope.item
+            if not entry.start or (skill and skill not in scope.skills):
                 continue
-            end = _resolve(item.end, self.today) or item.start
-            year, month = map(int, item.start.split("-"))
+            if (entry.id not in items) if items else (entry.kind != "work"):
+                continue
+            end = _resolve(entry.end, self.today) or entry.start
+            year, month = map(int, entry.start.split("-"))
             first = year * 12 + month
-            covered.update(range(first, first + max(0, months_between(item.start, end))))
+            covered.update(range(first, first + max(0, months_between(entry.start, end))))
         return round(len(covered) / 12, 1)
 
 

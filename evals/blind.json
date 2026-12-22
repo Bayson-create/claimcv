@@ -1,0 +1,507 @@
+{
+ "note": "Written by an independent author who had not seen the rules. Measured once, never used to change them. Do not tune on this file.",
+ "today": "2026-12",
+ "profile": "# Fictional person, employers and numbers.\nname: Ingrid Solberg-Chen\nemail: ingrid@example.com\nphone: \"+46 000 00 00 00\"\nlocation: Gothenburg, Sweden\nlinks: [example.com/ingrid]\nlanguages:\n  - { name: English, level: C1 }\n  - { name: Swedish, level: B2 }\n  - { name: Chinese, level: native }\nitems:\n  - id: kestrel\n    kind: work\n    title: { en: Senior Mechanical Engineer, zh: 高级机械工程师 }\n    org: { en: Kestrel Pumpworks, zh: 隼岭泵业 }\n    start: 2022-04\n    end: present\n    skills: [SolidWorks, ANSYS Fluent, Python]\n    facts:\n      - en: Redesigned the impeller of a wastewater pump and raised its hydraulic efficiency from 71% to 78%.\n        zh: 重新设计污水泵叶轮，把水力效率从 71% 提高到 78%。\n      - en: Cut warranty returns on the P40 pump line by 45% within one year by changing the shaft seal material.\n        zh: 更换轴封材料，一年内把 P40 泵系列的保修退货减少 45%。\n      - en: Supervise 3 design engineers and review their drawings before release.\n        zh: 带领 3 名设计工程师，并在图纸发布前负责审核。\n      - en: Wrote a Python script that turns test-bench data into a report, cutting reporting time from 4 hours to 15 minutes.\n        zh: 编写 Python 脚本，把试验台数据自动生成报告，报告时间从 4 小时缩短到 15 分钟。\n  - id: orrin\n    kind: work\n    title: { en: Mechanical Design Engineer, zh: 机械设计工程师 }\n    org: { en: Orrin Rail Components, zh: 奥林轨道部件 }\n    start: 2018-09\n    end: 2022-03\n    skills: [CATIA, Abaqus, FMEA]\n    facts:\n      - en: Designed a brake caliper bracket that is 2.3 kg lighter than the old one and passed 2 million fatigue cycles.\n        zh: 设计制动卡钳支架，比旧款轻 2.3 公斤，并通过 200 万次疲劳循环试验。\n      - en: Ran fatigue analysis in Abaqus for 26 bogie parts.\n        zh: 用 Abaqus 完成 26 个转向架零件的疲劳分析。\n      - en: Worked with 5 suppliers to lower the unit cost of door hinges by 18%.\n        zh: 与 5 家供应商合作，把车门铰链的单件成本降低 18%。\n  - id: balder\n    kind: work\n    title: { en: Test Engineering Intern, zh: 测试工程实习生 }\n    org: { en: Balder Wind Lab, zh: 巴德尔风能实验室 }\n    start: 2017-06\n    end: 2017-12\n    skills: [LabVIEW]\n    facts:\n      - en: Installed strain gauges on 12 turbine blade specimens for static load tests.\n        zh: 为 12 个风机叶片试样安装应变片，用于静载试验。\n      - en: Helped write the lab's safety checklist for load tests.\n        zh: 参与编写实验室的载荷试验安全检查表。\n  - id: handpump\n    kind: project\n    title: { en: Open Hand Pump, zh: 开源手压泵 }\n    start: 2020-05\n    end: 2021-02\n    skills: [FreeCAD, 3D printing]\n    facts:\n      - en: Published open-source drawings for a hand pump that can be built for under 60 euros.\n        zh: 发布开源手压泵图纸，制作成本不到 60 欧元。\n      - en: Built 4 prototypes and ran one of them for 500 hours without a failure.\n        zh: 制作 4 台样机，其中一台连续运行 500 小时无故障。\n  - id: degree\n    kind: education\n    title: { en: MSc Mechanical Engineering, zh: 机械工程硕士 }\n    org: { en: Norrholm Institute of Technology, zh: 诺尔霍姆理工学院 }\n    start: 2016-08\n    end: 2018-06\n    facts:\n      - en: Thesis on cavitation noise in centrifugal pumps, passed with distinction.\n        zh: 硕士论文研究离心泵的空化噪声，以优异成绩通过。\n",
+ "cases": [
+  {
+   "text": "As a Senior Mechanical Engineer at Kestrel Pumpworks, I redesigned a wastewater pump impeller and took its hydraulic efficiency from 71% to 78%.",
+   "label": "supported",
+   "kind": "direct paraphrase"
+  },
+  {
+   "text": "By reworking the impeller of a wastewater pump, I gained seven percentage points of hydraulic efficiency.",
+   "label": "supported",
+   "kind": "78-71=7 points"
+  },
+  {
+   "text": "A change of shaft seal material that I made on the P40 line brought warranty returns down by 45% in a year.",
+   "label": "supported",
+   "kind": "direct paraphrase"
+  },
+  {
+   "text": "I currently supervise three design engineers and check their drawings before they are released.",
+   "label": "supported",
+   "kind": "number as word"
+  },
+  {
+   "text": "Tired of slow manual reporting, I wrote a Python script that produces our test-bench reports in 15 minutes instead of four hours.",
+   "label": "supported",
+   "kind": "4 h to 15 min"
+  },
+  {
+   "text": "I have been with Kestrel Pumpworks for more than four years.",
+   "label": "supported",
+   "kind": "2022-04 to 2026-12 is 4y8m"
+  },
+  {
+   "text": "I joined Kestrel in April 2022 and still work there today.",
+   "label": "supported",
+   "kind": "start date and present"
+  },
+  {
+   "text": "Before that, I spent about three and a half years at Orrin Rail Components as a mechanical design engineer.",
+   "label": "supported",
+   "kind": "2018-09 to 2022-03 is 3y7m"
+  },
+  {
+   "text": "At Orrin I designed a brake caliper bracket that weighs 2.3 kg less than its predecessor and survived two million fatigue cycles.",
+   "label": "supported",
+   "kind": "direct paraphrase"
+  },
+  {
+   "text": "My work in the rail industry included Abaqus fatigue analysis of 26 bogie parts.",
+   "label": "supported",
+   "kind": "direct paraphrase"
+  },
+  {
+   "text": "Together with five suppliers, I brought the unit cost of door hinges down by 18%.",
+   "label": "supported",
+   "kind": "direct paraphrase"
+  },
+  {
+   "text": "I hold a Master's degree in Mechanical Engineering from Norrholm Institute of Technology.",
+   "label": "supported",
+   "kind": "degree"
+  },
+  {
+   "text": "My master's thesis, which passed with distinction, dealt with cavitation noise in centrifugal pumps.",
+   "label": "supported",
+   "kind": "thesis fact"
+  },
+  {
+   "text": "I have more than eight years of full-time experience in mechanical engineering, first in rail and now in pumps.",
+   "label": "supported",
+   "kind": "2018-09 to 2026-12 is 8y3m"
+  },
+  {
+   "text": "During my internship at Balder Wind Lab, I fitted a dozen turbine blade specimens with strain gauges for static load testing.",
+   "label": "supported",
+   "kind": "dozen=12"
+  },
+  {
+   "text": "As a personal project, I designed a hand pump that costs less than €60 to build and made the drawings open source.",
+   "label": "supported",
+   "kind": "project fact"
+  },
+  {
+   "text": "I built four prototypes of the Open Hand Pump, and one of them ran for 500 hours without failing.",
+   "label": "supported",
+   "kind": "project fact"
+  },
+  {
+   "text": "I am comfortable in SolidWorks and ANSYS Fluent, both of which I use in my current role.",
+   "label": "supported",
+   "kind": "skills at current job"
+  },
+  {
+   "text": "My day-to-day tools at Orrin were CATIA and Abaqus, and I also gained experience with FMEA.",
+   "label": "supported",
+   "kind": "skills at orrin"
+  },
+  {
+   "text": "I am a native Chinese speaker, and I also speak English at C1 level and Swedish at B2 level.",
+   "label": "supported",
+   "kind": "languages"
+  },
+  {
+   "text": "I am based in Gothenburg and work as a senior mechanical engineer.",
+   "label": "supported",
+   "kind": "location and title"
+  },
+  {
+   "text": "As an intern at Balder Wind Lab, I also helped put together the safety checklist for load tests.",
+   "label": "supported",
+   "kind": "helped, as in fact"
+  },
+  {
+   "text": "I cut the time needed for a test-bench report by more than 90 percent with a Python script.",
+   "label": "supported",
+   "kind": "15/240 min is a 93.75% cut"
+  },
+  {
+   "text": "Pumps have interested me since my master's thesis on cavitation noise, and today I design them at Kestrel Pumpworks.",
+   "label": "supported",
+   "kind": "thesis plus current job"
+  },
+  {
+   "text": "I completed my MSc in 2018 and started at Orrin Rail Components in September of the same year.",
+   "label": "supported",
+   "kind": "dates"
+  },
+  {
+   "text": "我目前在隼岭泵业担任高级机械工程师，带领三名设计工程师。",
+   "label": "supported",
+   "kind": "职位与人数"
+  },
+  {
+   "text": "在现任岗位上，我重新设计了污水泵的叶轮，使水力效率由71%提升至78%。",
+   "label": "supported",
+   "kind": "直接改写"
+  },
+  {
+   "text": "我通过更换轴封材料，让P40系列水泵的保修退货在一年内下降了45%。",
+   "label": "supported",
+   "kind": "直接改写"
+  },
+  {
+   "text": "我写了一个Python脚本自动处理试验台数据，原来要四个小时的报告现在一刻钟就能完成。",
+   "label": "supported",
+   "kind": "一刻钟=15分钟"
+  },
+  {
+   "text": "我在隼岭泵业已经工作了四年多。",
+   "label": "supported",
+   "kind": "2022-04 至 2026-12 为 4 年 8 个月"
+  },
+  {
+   "text": "加入隼岭之前，我在奥林轨道部件做了三年半左右的机械设计工程师。",
+   "label": "supported",
+   "kind": "3 年 7 个月"
+  },
+  {
+   "text": "在奥林期间，我设计的制动卡钳支架比旧款减重2.3公斤，并通过了两百万次疲劳循环试验。",
+   "label": "supported",
+   "kind": "直接改写"
+  },
+  {
+   "text": "我曾使用Abaqus对26个转向架零件进行疲劳分析。",
+   "label": "supported",
+   "kind": "直接改写"
+  },
+  {
+   "text": "我和五家供应商一起，把车门铰链的单件成本压低了18%。",
+   "label": "supported",
+   "kind": "直接改写"
+  },
+  {
+   "text": "我毕业于诺尔霍姆理工学院，获得机械工程硕士学位。",
+   "label": "supported",
+   "kind": "学位"
+  },
+  {
+   "text": "我的硕士论文以离心泵空化噪声为题，并以优异成绩通过。",
+   "label": "supported",
+   "kind": "论文"
+  },
+  {
+   "text": "从2018年9月入职奥林算起，我从事机械工程工作已有八年多。",
+   "label": "supported",
+   "kind": "8 年 3 个月"
+  },
+  {
+   "text": "读研期间，我在巴德尔风能实验室实习了大约半年。",
+   "label": "supported",
+   "kind": "2017-06 至 2017-12，在读期间"
+  },
+  {
+   "text": "实习时，我给12个风机叶片试样贴装了应变片，为静载试验做准备。",
+   "label": "supported",
+   "kind": "直接改写"
+  },
+  {
+   "text": "我还做过一个开源手压泵项目，图纸全部公开，制作成本不到60欧元。",
+   "label": "supported",
+   "kind": "项目"
+  },
+  {
+   "text": "为了验证手压泵的设计，我先后做了4台样机，其中一台连续运转500小时没有出现故障。",
+   "label": "supported",
+   "kind": "项目"
+  },
+  {
+   "text": "下属工程师的图纸在发布之前都由我审核。",
+   "label": "supported",
+   "kind": "审核职责"
+  },
+  {
+   "text": "我熟悉SolidWorks和ANSYS Fluent，也会用Python处理工程数据。",
+   "label": "supported",
+   "kind": "技能"
+  },
+  {
+   "text": "在轨道行业工作时，我主要使用CATIA和Abaqus，也接触过FMEA。",
+   "label": "supported",
+   "kind": "奥林技能"
+  },
+  {
+   "text": "我的母语是中文，英语达到C1水平，瑞典语为B2水平。",
+   "label": "supported",
+   "kind": "语言"
+  },
+  {
+   "text": "我现居瑞典哥德堡，从事水泵设计方面的工作。",
+   "label": "supported",
+   "kind": "地点与现职"
+  },
+  {
+   "text": "我在实习期间参与编写了载荷试验的安全检查表。",
+   "label": "supported",
+   "kind": "参与，与事实一致"
+  },
+  {
+   "text": "我的经历横跨风能、轨道交通和泵三个领域。",
+   "label": "supported",
+   "kind": "三段工作"
+  },
+  {
+   "text": "我改进的污水泵叶轮，水力效率提高了7个百分点。",
+   "label": "supported",
+   "kind": "78-71=7"
+  },
+  {
+   "text": "2020年5月至2021年2月，我利用FreeCAD和3D打印完成了开源手压泵项目。",
+   "label": "supported",
+   "kind": "日期与技能"
+  },
+  {
+   "text": "At Kestrel Pumpworks I redesigned a wastewater pump impeller and raised its hydraulic efficiency from 71% to 87%.",
+   "label": "unsupported",
+   "kind": "wrong number: 78%"
+  },
+  {
+   "text": "I reduced warranty returns on the P40 pump line by 54% in a single year.",
+   "label": "unsupported",
+   "kind": "wrong number: 45%"
+  },
+  {
+   "text": "I currently lead a team of twelve design engineers at Kestrel Pumpworks.",
+   "label": "unsupported",
+   "kind": "3, not 12"
+  },
+  {
+   "text": "With over twelve years of experience in mechanical engineering, I am confident I can contribute from day one.",
+   "label": "unsupported",
+   "kind": "inflated: 8y3m"
+  },
+  {
+   "text": "I spent more than five years at Orrin Rail Components designing parts for trains.",
+   "label": "unsupported",
+   "kind": "3y7m"
+  },
+  {
+   "text": "During my time at Siemens Energy, I worked on the design of large industrial pumps.",
+   "label": "unsupported",
+   "kind": "invented employer"
+  },
+  {
+   "text": "I hold a PhD in Mechanical Engineering from Norrholm Institute of Technology.",
+   "label": "unsupported",
+   "kind": "MSc only"
+  },
+  {
+   "text": "My research on cavitation noise was published in the Journal of Fluid Mechanics.",
+   "label": "unsupported",
+   "kind": "invented publication"
+  },
+  {
+   "text": "At Orrin Rail Components I redesigned a pump impeller and raised its efficiency by seven percentage points.",
+   "label": "unsupported",
+   "kind": "Kestrel result, wrong job"
+  },
+  {
+   "text": "At Kestrel I worked with five suppliers to cut the cost of door hinges by 18%.",
+   "label": "unsupported",
+   "kind": "Orrin result, wrong job"
+  },
+  {
+   "text": "I designed a brake caliper bracket that was 2.3 kg heavier than the old one but passed two million fatigue cycles.",
+   "label": "unsupported",
+   "kind": "reversed: lighter"
+  },
+  {
+   "text": "As Head of Engineering at Kestrel Pumpworks, I am responsible for the company's entire product portfolio.",
+   "label": "unsupported",
+   "kind": "exaggerated role and scope"
+  },
+  {
+   "text": "I am a certified Project Management Professional with a strong record of delivering on schedule.",
+   "label": "unsupported",
+   "kind": "invented certificate"
+  },
+  {
+   "text": "I use COMSOL Multiphysics every day to simulate flow in centrifugal pumps.",
+   "label": "unsupported",
+   "kind": "invented tool"
+  },
+  {
+   "text": "My Python script fully automated the test bench, so the pump tests now run without an operator.",
+   "label": "unsupported",
+   "kind": "script makes reports, does not run tests"
+  },
+  {
+   "text": "I single-handedly wrote the safety checklist that Balder Wind Lab uses for its load tests.",
+   "label": "unsupported",
+   "kind": "only helped"
+  },
+  {
+   "text": "As an intern at Balder Wind Lab, I designed twelve turbine blades that later went into production.",
+   "label": "unsupported",
+   "kind": "installed gauges on specimens"
+  },
+  {
+   "text": "More than 2,000 of my open-source hand pumps are now in use in villages across East Africa.",
+   "label": "unsupported",
+   "kind": "invented adoption"
+  },
+  {
+   "text": "All four hand pump prototypes ran for 500 hours without a failure.",
+   "label": "unsupported",
+   "kind": "only one of them"
+  },
+  {
+   "text": "I carried out crash simulations in Abaqus for 26 bogie parts.",
+   "label": "unsupported",
+   "kind": "fatigue analysis, not crash"
+  },
+  {
+   "text": "Changing the shaft seal material cut the production cost of the P40 pump line by 45%.",
+   "label": "unsupported",
+   "kind": "warranty returns, not production cost"
+  },
+  {
+   "text": "I speak fluent German, which I used daily with our customers in Munich.",
+   "label": "unsupported",
+   "kind": "invented language and customers"
+  },
+  {
+   "text": "I negotiated contracts with 15 suppliers and lowered the unit cost of door hinges by 18%.",
+   "label": "unsupported",
+   "kind": "5 suppliers"
+  },
+  {
+   "text": "I left Kestrel Pumpworks in 2024 to look for a new challenge.",
+   "label": "unsupported",
+   "kind": "still employed there"
+  },
+  {
+   "text": "I was awarded Kestrel's Engineer of the Year prize for my work on the P40 line.",
+   "label": "unsupported",
+   "kind": "invented award"
+  },
+  {
+   "text": "我在隼岭泵业带领一支30人的设计团队。",
+   "label": "unsupported",
+   "kind": "实际 3 人"
+  },
+  {
+   "text": "我重新设计了污水泵叶轮，把水力效率从61%提高到78%。",
+   "label": "unsupported",
+   "kind": "起点应为 71%"
+  },
+  {
+   "text": "我用Python脚本把试验报告的编制时间从4小时缩短到5分钟。",
+   "label": "unsupported",
+   "kind": "应为 15 分钟"
+  },
+  {
+   "text": "我拥有十年以上的水泵设计经验。",
+   "label": "unsupported",
+   "kind": "泵行业仅 4 年 8 个月"
+  },
+  {
+   "text": "我在隼岭泵业工作了将近七年，对泵类产品非常熟悉。",
+   "label": "unsupported",
+   "kind": "4 年 8 个月"
+  },
+  {
+   "text": "我曾在三一重工担任机械工程师，负责挖掘机液压系统的设计。",
+   "label": "unsupported",
+   "kind": "虚构雇主"
+  },
+  {
+   "text": "我先后取得了机械工程硕士学位和工商管理硕士学位。",
+   "label": "unsupported",
+   "kind": "虚构 MBA"
+  },
+  {
+   "text": "我以第一作者身份发表过三篇关于空化噪声的SCI论文。",
+   "label": "unsupported",
+   "kind": "虚构论文"
+  },
+  {
+   "text": "在奥林轨道部件工作期间，我把P40系列的保修退货减少了45%。",
+   "label": "unsupported",
+   "kind": "隼岭的成果"
+  },
+  {
+   "text": "在隼岭泵业，我用Abaqus完成了26个转向架零件的疲劳分析。",
+   "label": "unsupported",
+   "kind": "奥林的成果"
+  },
+  {
+   "text": "更换轴封材料之后，P40系列的保修退货一年内增加了45%。",
+   "label": "unsupported",
+   "kind": "方向相反"
+  },
+  {
+   "text": "我作为技术总监，全面负责隼岭泵业的研发战略。",
+   "label": "unsupported",
+   "kind": "夸大职位"
+  },
+  {
+   "text": "我持有注册机械工程师执业资格证书。",
+   "label": "unsupported",
+   "kind": "虚构证书"
+  },
+  {
+   "text": "我精通MATLAB和Simulink，并在奥林用它们搭建了制动系统的控制模型。",
+   "label": "unsupported",
+   "kind": "虚构工具与工作"
+  },
+  {
+   "text": "我设计的制动卡钳支架比旧款轻了2.3公斤，并已在全国高铁列车上批量使用。",
+   "label": "unsupported",
+   "kind": "虚构应用范围"
+  },
+  {
+   "text": "我独立制定了巴德尔风能实验室的全套安全管理制度。",
+   "label": "unsupported",
+   "kind": "仅参与编写检查表"
+  },
+  {
+   "text": "实习期间，我负责为12个风机叶片试样做疲劳寿命预测。",
+   "label": "unsupported",
+   "kind": "仅安装应变片，用于静载试验"
+  },
+  {
+   "text": "我设计的开源手压泵获得了红点设计奖。",
+   "label": "unsupported",
+   "kind": "虚构奖项"
+  },
+  {
+   "text": "我做的手压泵图纸已申请专利，并授权给一家企业生产。",
+   "label": "unsupported",
+   "kind": "图纸为开源，专利与授权均虚构"
+  },
+  {
+   "text": "我把车门铰链的重量减轻了18%。",
+   "label": "unsupported",
+   "kind": "是单件成本，不是重量"
+  },
+  {
+   "text": "我与5家供应商合作，把车门铰链的单件成本降低了28%。",
+   "label": "unsupported",
+   "kind": "应为 18%"
+  },
+  {
+   "text": "我的硕士论文研究的是风机叶片的结构强度。",
+   "label": "unsupported",
+   "kind": "应为离心泵空化噪声"
+  },
+  {
+   "text": "我的瑞典语达到母语水平，可以独立主持瑞典语会议。",
+   "label": "unsupported",
+   "kind": "B2"
+  },
+  {
+   "text": "我制作了14台手压泵样机，其中一台连续运行了500小时。",
+   "label": "unsupported",
+   "kind": "应为 4 台"
+  },
+  {
+   "text": "我在巴德尔风能实验室做了两年全职测试工程师。",
+   "label": "unsupported",
+   "kind": "约半年的实习"
+  }
+ ]
+}

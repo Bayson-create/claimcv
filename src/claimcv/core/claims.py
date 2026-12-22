@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from .evidence import EvidenceIndex, Fact, Scope, refs_in, strip_refs
 from .models import Claim, Job, Reason, Verdict
 from .skills import find_skills, skill_names
-from .text import CJK, Number, Span, numbers, overlap, ranges, sentences, stem, tokens
+from .text import CJK, Number, Span, derived, numbers, overlap, ranges, sentences, stem, tokens
 
 _SELF = re.compile(r"\b(?:I|I'm|I’m|I've|I’ve|my|me|mine|myself|we|our)\b|我|本人|笔者", re.I)
 _EMPLOYER = re.compile(r"\b(?:you|your|yours)\b|贵|你们|您", re.I)
@@ -53,8 +53,26 @@ _ROLE_GROUPS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("found", re.compile(r"\b(?:founded|co-?founded|founder)\b|创立|创办|联合创始", re.I)),
     ("sole", re.compile(r"\b(?:sole|solely|single-?handedly|on my own|alone)\b|独立|独自", re.I)),
     ("invent", re.compile(r"\b(?:invented|pioneered|patented|first ever)\b|发明|首创|专利", re.I)),
-    ("award", re.compile(r"\b(?:award(?:ed|s)?|prize|won)\b|获奖|奖项|荣获", re.I)),
+    ("award", re.compile(r"\b(?:award(?:ed|s)?|prize)\b|获奖|奖项|荣获", re.I)),
     ("certified", re.compile(r"\b(?:certified|certification|licensed)\b|认证|持证", re.I)),
+    (
+        "publish",
+        re.compile(
+            r"\b(?:published (?:my|a|an|the|in|several|\d+|two|three)|peer-reviewed|co-?authored|keynote)\b|"
+            r"发表|期刊|主题演讲",
+            re.I,
+        ),
+    ),
+    (
+        "executive",
+        re.compile(
+            r"\b(?:director|chief|vice president|VP|CTO|CEO|head of|principal)\b|"
+            r"总监|主任|首席|副总|院长|总经理",
+            re.I,
+        ),
+    ),
+    ("hire", re.compile(r"\b(?:recruited|hired)\b|招募|招聘了", re.I)),
+    ("promoted", re.compile(r"\b(?:promoted|promotion)\b|晋升|升任", re.I)),
     (
         "degree",
         re.compile(r"\b(?:Ph\.?D|doctorate|doctoral|MSc|M\.Sc|master'?s|MBA)\b|博士|硕士", re.I),
@@ -72,14 +90,22 @@ _OWNS = re.compile(
 )
 _SHORT = 3
 _ABSOLUTE = re.compile(
-    r"\b(?:every|all|entire(?:ly)?|completely|eliminat\w+|never|zero|only one|the first)\b|"
-    r"所有|全部|每一个|彻底|完全|从不|从未|消除|唯一",
+    r"\b(?:every(?! (?:other |single )?(?:day|week|month|year|quarter|sprint|shift|night|morning|evening)\b)|"
+    r"all|entire(?:ly)?|completely|eliminat\w+|never|zero|only one|the first|"
+    r"from scratch|from the ground up)\b|"
+    r"从零|从无到有|所有|全部|全院|全公司|全校|全国|每一个|彻底|完全|从不|从未|消除|唯一",
     re.I,
 )
 _NAMED = re.compile(
-    r"\b(?:[A-Z][a-z]+[A-Z]\w*|[A-Z]{2,}[a-z]?\w*|[A-Za-z]+\d+\w*|[A-Z][a-zà-ÿ]+)"
+    r"(?<![A-Za-z0-9_])(?:[A-Z][a-z]+[A-Z][A-Za-z0-9]*|[A-Z]{2,}[A-Za-z0-9]*|[A-Za-z]+\d+[A-Za-z0-9]*|[A-Z][a-zà-ÿ]+)"
     r"(?:\s+(?:[A-Z][a-zà-ÿ]+|[A-Z]{2,}|University|Institute)){0,3}"
 )
+# Chinese has no capitals; an organisation is recognised by how its name ends.
+_NAMED_ZH = re.compile(
+    r"(?:在|于|从|为|加入|就职|任职|毕业)于?(?P<org>[\u4e00-\u9fff]{2,12}?"
+    r"(?:医院|大学|公司|集团|学院|银行|诊所|研究院|研究所|中心|科技|中学|小学|学校|协会|基金会|事务所))(?!领域|行业|方面|方向|团队)"
+)
+_GENERIC_ZH = re.compile(r"^(?:一家|一所|某|该|这|那|本|贵|我|多家|几家|两家|各)")
 _COMMON = frozenset(
     [
         "i",
@@ -162,9 +188,10 @@ _COMMON = frozenset(
         "ten",
     ]
 )
-_EXPERIENCE = re.compile(r"experience|working with|经验|从业|工作", re.I)
+_EXPERIENCE = re.compile(r"experience|\bwork(?:ing|ed)\b|\bhave been\b|经验|从业|工作", re.I)
 _WEAK_OVERLAP = 0.34
 _LOOSE_OVERLAP = 0.2
+_HEAD_OVERLAP = 0.4
 
 
 @dataclass
@@ -272,7 +299,8 @@ def _check_clause(clause: str, sentence: str, cited: list[Fact], context: _Conte
         return None
     quantities = numbers(clause)
     skills = list(dict.fromkeys(name for name, _, _ in find_skills(clause)))
-    names = _named_terms(clause)
+    names = [n for n in _named_terms(clause) if not _is_acronym(n, context.corpus)]
+    skills += [s for s in _declared(clause, context) if s not in skills]
     roles = [(group, match.group(0)) for group, rx in _ROLE_GROUPS if (match := rx.search(clause))]
     boast = _OVERCLAIM.search(clause)
     if speaker == "implicit" and not (quantities or skills or names or roles or boast):
@@ -283,12 +311,22 @@ def _check_clause(clause: str, sentence: str, cited: list[Fact], context: _Conte
         finding.add(Verdict.blocked, "overclaim", boast.group(0))
 
     had_quantities = bool(quantities)
-    quantities = _check_experience(clause, quantities, skills, context, finding)
+    home = _named_scope(clause, context) or _named_scope(sentence, context)
+    quantities = _check_experience(clause, quantities, skills, home, context, finding)
     scope = _best_scope(clause, quantities, skills, names, cited, context)
+    if (
+        home
+        and scope
+        and home is not scope
+        and not cited
+        and _belongs_elsewhere(clause, quantities, home, scope)
+    ):
+        finding.add(Verdict.review, "mixed_sources", pick_name(home))
     _check_numbers(clause, quantities, scope, cited, context, finding)
     _check_ranges(clause, scope, context, finding)
     _check_skills(skills, scope, bool(quantities), cited, context, finding)
-    _check_names(names, context, finding)
+    _check_names(clause, names, context, finding)
+    _check_chinese_names(clause, context, finding)
     _check_roles(roles, scope, context, finding)
     if (absolute := _ABSOLUTE.search(clause)) and not _ABSOLUTE.search(scope.text if scope else ""):
         finding.add(Verdict.review, "absolute_wording", absolute.group(0))
@@ -301,6 +339,62 @@ def _check_clause(clause: str, sentence: str, cited: list[Fact], context: _Conte
 
 
 # ------------------------------------------------------------------- the applicant's side
+
+
+def pick_name(scope: Scope) -> str:
+    name = scope.item.org or scope.item.title
+    return name.en or name.zh
+
+
+def _declared(clause: str, context: _Context) -> list[str]:
+    """Skills listed in the profile count even when the built-in vocabulary does not know them."""
+    listed = {skill for scope in context.index.scopes.values() for skill in scope.item.skills}
+    return sorted(skill for skill in listed if len(skill) > 2 and _mentions(clause, skill))
+
+
+def _is_acronym(name: str, corpus: str) -> bool:
+    """'ICU' is fine when the evidence says 'intensive care unit'."""
+    if not re.fullmatch(r"[A-Z]{2,5}", name):
+        return False
+    return bool(re.search(r"\b" + r"[\s\-]+".join(rf"{c}[a-z]+" for c in name) + r"\b", corpus, re.I))
+
+
+def _named_scope(clause: str, context: _Context) -> Scope | None:
+    """The one item whose employer (or project name) the clause mentions."""
+    named = []
+    for scope in context.index.scopes.values():
+        label = scope.item.org or scope.item.title
+        if any(name and _mentions_zh(clause, name) for name in (label.en, label.zh)):
+            named.append(scope)
+    return named[0] if len(named) == 1 else None
+
+
+def _mentions_zh(text: str, name: str) -> bool:
+    return name in text if CJK.search(name) else _mentions(text, name)
+
+
+def _belongs_elsewhere(clause: str, quantities: list[Number], home: Scope, other: Scope) -> bool:
+    """The clause names one employer but its content is a fact from another one."""
+
+    def fit(scope: Scope) -> float:
+        best = 0.0
+        for fact in scope.facts:
+            hits = sum(any(q.same(n) for n in fact.numbers) for q in quantities)
+            best = max(best, hits + overlap(clause, fact.text))
+        return best
+
+    return fit(other) > fit(home) + 0.25
+
+
+def _check_chinese_names(clause: str, context: _Context, finding: _Finding) -> None:
+    for match in _NAMED_ZH.finditer(clause):
+        name = match.group("org")
+        if _GENERIC_ZH.match(name) or name in context.corpus:
+            continue
+        if any(name[i:] in context.corpus for i in range(1, len(name) - 3)):
+            continue
+        code = "name_only_in_posting" if name in context.job_text else "name_without_evidence"
+        finding.add(Verdict.review, code, name)
 
 
 def _best_scope(
@@ -326,21 +420,53 @@ def _best_scope(
     return best[1] if best and best[0] > 0 else None
 
 
+_TENURE = re.compile(r"\b(?:spent|as an? )|担任|做|前后", re.I)
+
+
+_SEQUENCE = re.compile(r"\b(?:before|after|then|becoming)\b|之前|之后|随后|转做|转为", re.I)
+
+
+def _nearest(clause: str, quantity: Number, titled: list[Scope]) -> Scope:
+    """'An analyst for five years before becoming a manager': the years belong to the analyst."""
+
+    def distance(scope: Scope) -> int:
+        places = [clause.lower().find(t.lower()) for t in (scope.item.title.en, scope.item.title.zh) if t]
+        return min(abs(place - quantity.start) for place in places if place >= 0)
+
+    return min(titled, key=distance)
+
+
 def _check_experience(
     clause: str,
     quantities: list[Number],
     skills: list[str],
+    home: Scope | None,
     context: _Context,
     finding: _Finding,
 ) -> list[Number]:
     """'Five years of Go experience' is computed from dates instead of searched for."""
+    index = context.index
+    titled = [
+        s
+        for s in index.scopes.values()
+        if any(t and _mentions_zh(clause, t) for t in (s.item.title.en, s.item.title.zh))
+    ]
+    tenure = bool(home or titled or _EXPERIENCE.search(clause) or _TENURE.search(clause))
     rest = []
     for quantity in quantities:
         years = quantity.value / 31557600
-        if quantity.dim != "time" or years < 0.9 or not _EXPERIENCE.search(clause):
+        stated = any(quantity.same(n) for fact in index.facts.values() for n in fact.numbers)
+        if quantity.dim != "time" or years < 0.9 or stated or not tenure:
             rest.append(quantity)
             continue
-        available = min([context.index.years(skill) for skill in skills] or [context.index.years()])
+        dated = [skill for skill in skills if skill in index.skills]
+        if home and home.item.start:
+            available = index.years(items=[home.item.id])
+        elif titled:
+            chosen = [_nearest(clause, quantity, titled)] if _SEQUENCE.search(clause) else titled
+            available = index.years(items=[scope.item.id for scope in chosen])
+        else:
+            available = min([index.years(skill) for skill in dated] or [index.years()])
         if years > available + 0.1:
             finding.add(Verdict.blocked, "experience_too_long", f"{quantity.text} > {available:g}")
     return rest
@@ -354,7 +480,11 @@ def _check_numbers(
     context: _Context,
     finding: _Finding,
 ) -> None:
-    everywhere = [(fact, n) for fact in context.index.facts.values() for n in fact.numbers]
+    everywhere = [
+        (fact, n)
+        for fact in context.index.facts.values()
+        for n in (*fact.numbers, *derived(fact.en), *derived(fact.zh))
+    ]
     homes: list[set[str]] = []
     for quantity in quantities:
         if quantity.dim == "month":
@@ -365,7 +495,7 @@ def _check_numbers(
             if not re.search(rf"\b{int(quantity.value)}\b", context.corpus):
                 finding.add(Verdict.blocked, "number_without_evidence", quantity.text)
             continue
-        matches = [(fact, n) for fact, n in everywhere if quantity.same(n)]
+        matches = [(fact, n) for fact, n in everywhere if quantity.near(n)]
         if not matches:
             finding.add(Verdict.blocked, "number_without_evidence", quantity.text)
             continue
@@ -410,6 +540,9 @@ def _flips(clause: str, evidence: Iterable[str]) -> bool:
 
 def _check_ranges(clause: str, scope: Scope | None, context: _Context, finding: _Finding) -> None:
     for before, after in ranges(clause):
+        up, down = bool(_UP.search(clause)), bool(_DOWN.search(clause))
+        if before.dim == after.dim and up != down and (after.value < before.value) is up:
+            finding.add(Verdict.blocked, "direction_reversed", f"{before.text} → {after.text}")
         for fact in context.index.facts.values():
             for old, new in ranges(fact.text):
                 if before.same(new) and after.same(old) and not before.same(after):
@@ -426,13 +559,20 @@ def _check_skills(
 ) -> None:
     known = context.index.skills
     for skill in skills:
-        if skill not in known and not _mentions(context.corpus, skill):
+        if skill not in known and not _mentions(context.corpus, skill) and not _is_job(skill, context):
             code = (
                 "skill_only_in_posting" if skill in skill_names(context.job_text) else "skill_without_evidence"
             )
             finding.add(Verdict.blocked, code, skill)
         elif scope and skill not in scope.skills and (has_numbers or cited):
             finding.add(Verdict.review, "mixed_sources", skill)
+
+
+def _is_job(skill: str, context: _Context) -> bool:
+    """A product manager may claim product management, a data analyst data analysis."""
+    titles = " ".join(scope.item.title.all for scope in context.index.scopes.values()).lower().split()
+    words = [word[:5].lower() for word in skill.split()]
+    return len(words) > 1 and all(any(title.startswith(word) for title in titles) for word in words)
 
 
 def _named_terms(clause: str) -> list[str]:
@@ -459,10 +599,26 @@ def _mentions(text: str, term: str) -> bool:
     return bool(re.search(rf"(?<![A-Za-z0-9]){re.escape(term)}(?![A-Za-z0-9])", text, re.I))
 
 
-def _check_names(names: list[str], context: _Context, finding: _Finding) -> None:
+def _not_an_employer(name: str, clause: str, context: _Context) -> bool:
+    """'Google Sheets' in the evidence says nothing about a job at Google."""
+    if re.search(r"\d", name) or not re.search(
+        rf"(?:\bat|\bjoined|在|加入|就职于)\s*{re.escape(name)}", clause, re.I
+    ):
+        return False
+    items = [scope.item for scope in context.index.scopes.values()]
+    places = " ".join(
+        [*(i.org.all for i in items if i.org), *(i.title.all for i in items), context.index.profile.location]
+    )
+    return not _mentions(places, name)
+
+
+def _check_names(clause: str, names: list[str], context: _Context, finding: _Finding) -> None:
     addressee = f"{context.job.org} {context.job.title} {context.job.location}" if context.job else ""
     for name in names:
         words = [w for w in name.split() if w.lower() not in _COMMON]
+        if _mentions(context.corpus, name) and _not_an_employer(name, clause, context):
+            finding.add(Verdict.review, "name_without_evidence", name)
+            continue
         if _mentions(context.corpus, name) or all(_mentions(context.corpus, w) for w in words):
             continue
         if all(_mentions(addressee, word) for word in words):
@@ -518,13 +674,16 @@ def _check_substance(
     """Atoms may all exist while the sentence says something the evidence does not."""
     evidence = " ".join(context.index.facts[ref].text for ref in links)
     if not evidence:
-        if not has_atoms:
+        # Job titles, employers and degrees are evidence too, although they are not numbered facts.
+        known = max((overlap(clause, scope.text) for scope in context.index.scopes.values()), default=0)
+        if not has_atoms and known < _HEAD_OVERLAP:
             finding.add(Verdict.review, "nothing_to_check")
         return
     if has_atoms and _OWNS.search(clause) and len(tokens(_without_skills(clause))) <= _SHORT:
         return  # "I have used Kafka" is fully covered by the skill check
     share = overlap(clause, evidence + " " + context.index.scopes[links[0].split(".")[0]].text)
-    if share < (_LOOSE_OVERLAP if has_atoms else _WEAK_OVERLAP) and len(tokens(clause)) >= 3:
+    loose = _LOOSE_OVERLAP / 2 if CJK.search(clause) else _LOOSE_OVERLAP
+    if share < (loose if has_atoms else _WEAK_OVERLAP) and len(tokens(clause)) >= 3:
         finding.add(Verdict.review, "loosely_supported")
 
 

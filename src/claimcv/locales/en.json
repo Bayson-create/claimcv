@@ -61,7 +61,11 @@
     "origin_not_allowed": "This address is not allowed",
     "offline": "ClaimCV is not running"
   },
-  "decision": { "pursue": "Worth applying", "consider": "Possible", "skip": "Weak match" },
+  "decision": {
+    "pursue": "Worth applying",
+    "consider": "Possible",
+    "skip": "Weak match"
+  },
   "status": {
     "inbox": "New",
     "preparing": "Preparing",
@@ -71,8 +75,18 @@
     "rejected": "Rejected",
     "dropped": "Dropped"
   },
-  "coverage": { "covered": "Covered", "partial": "Partly", "gap": "Gap" },
-  "verdict": { "verified": "Verified", "review": "To review", "blocked": "Blocked", "neutral": "Not a claim" },
+  "coverage": {
+    "covered": "Covered",
+    "partial": "Partly",
+    "gap": "Gap",
+    "unclear": "Can’t tell"
+  },
+  "verdict": {
+    "verified": "Verified",
+    "review": "To review",
+    "blocked": "Blocked",
+    "neutral": "Not a claim"
+  },
   "ui": {
     "jobs": "Jobs",
     "evidence": "Evidence",
@@ -140,7 +154,20 @@
     "unsaved": "Unsaved changes",
     "blocked_count": "{value} blocked",
     "review_count": "{value} to review",
-    "verified_count": "{value} verified"
+    "verified_count": "{value} verified",
+    "discard_question": "Discard your changes?",
+    "discard": "Discard",
+    "keep_editing": "Keep editing",
+    "delete_board_question": "Remove {value}?",
+    "writing": "Writing",
+    "add_evidence": "Add evidence",
+    "insert_example": "Insert example",
+    "import_resume": "Import JSON Resume",
+    "next": "Next",
+    "previous": "Previous",
+    "export_question": "{value} sentences are not settled",
+    "checking": "Checking",
+    "draft_language": "Language of the text"
   },
   "cli": {
     "summary": "{blocked} blocked, {review} to review, {verified} verified",

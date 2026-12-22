@@ -63,13 +63,14 @@ class Thresholds:
 def match_job(job: Job, index: EvidenceIndex, thresholds: Thresholds | None = None) -> MatchReport:
     limits = thresholds or Thresholds()
     matches = [_match(req, index, limits) for req in job.requirements]
-    must = [m for m in matches if m.requirement.kind == "must"]
-    plus = [m for m in matches if m.requirement.kind == "plus"]
+    clear = [m for m in matches if m.status is not Coverage.unclear]
+    must = [m for m in clear if m.requirement.kind == "must"]
+    plus = [m for m in clear if m.requirement.kind == "plus"]
     if must and plus:
         score = limits.must_weight * _share(must) + (1 - limits.must_weight) * _share(plus)
     else:
         score = _share(must or plus)
-    if not matches:
+    if not clear:
         decision = Decision.consider
     elif score >= limits.pursue:
         decision = Decision.pursue
@@ -147,9 +148,9 @@ def _match(req: Requirement, index: EvidenceIndex, limits: Thresholds) -> Requir
 
     if not parts:
         status, facts = _by_words(req, index, limits)
-        parts.append(status)
+        parts.append(Coverage.unclear if status is Coverage.gap else status)
 
-    order = [Coverage.gap, Coverage.partial, Coverage.covered]
+    order = [Coverage.unclear, Coverage.gap, Coverage.partial, Coverage.covered]
     status = min(parts, key=order.index)
     if status is Coverage.gap and any(p is not Coverage.gap for p in parts):
         status = Coverage.partial

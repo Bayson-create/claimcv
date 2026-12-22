@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api } from "./api";
 import { useText } from "./i18n";
-import { Dialog, Field, Icon, Pending, useErrorText, useLoad } from "./ui";
+import { Dialog, Field, Icon, Pending, useErrorText, useLoad, useStash } from "./ui";
 
 export function Jobs() {
   const { t, m } = useText();
@@ -15,7 +15,7 @@ export function Jobs() {
         <button className="button primary" onClick={() => setAdding(true)}><Icon name="plus" />{t("add_job")}</button>
       </div>
       {data.length === 0 && <p className="empty">{t("no_jobs")}</p>}
-      <ul className="jobs">
+      <ul className="jobs" hidden={data.length === 0}>
         {data.map((job) => (
           <li key={job.id}>
             <a href={`#/jobs/${job.id}`}>
@@ -47,12 +47,13 @@ export function Jobs() {
 function AddJob({ onClose }: { onClose: () => void }) {
   const { t } = useText();
   const describe = useErrorText();
-  const [form, setForm] = useState({ text: "", title: "", org: "", location: "", url: "" });
+  const stash = useStash("job", JSON.stringify({ text: "", title: "", org: "", location: "", url: "" }));
+  const form = JSON.parse(stash.text) as { text: string; title: string; org: string; location: string; url: string };
   const [error, setError] = useState<unknown>(null);
-  const set = (key: keyof typeof form) => (value: string) => setForm({ ...form, [key]: value });
+  const set = (key: keyof typeof form) => (value: string) => stash.change(JSON.stringify({ ...form, [key]: value }));
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    api.addJob(form).then(({ id }) => { location.hash = `#/jobs/${id}`; }, setError);
+    api.addJob(form).then(({ id }) => { stash.clear(); location.hash = `#/jobs/${id}`; }, setError);
   };
   return (
     <Dialog title={t("add_job")} onClose={onClose}>

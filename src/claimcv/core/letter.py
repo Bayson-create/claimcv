@@ -74,7 +74,7 @@ def check_letter(text: str, job: Job | None = None) -> list[Note]:
         notes.append(Note(code="cliche", value=match.group(0)))
     if match := _ABOUT_ME.search(joined):
         notes.append(Note(code="about_your_wishes", value=match.group(0)))
-    if job and job.org and job.org.lower() not in joined.lower():
+    if job and job.org and job.org.lower() not in text.lower():
         notes.append(Note(code="employer_not_named", value=job.org))
 
     every = [span.text for span in sentences(joined)]

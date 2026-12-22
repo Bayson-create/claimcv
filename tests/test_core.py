@@ -146,7 +146,7 @@ def match(text: str, index: EvidenceIndex) -> tuple[Coverage, list[str]]:
         ("Chinese C1", Coverage.partial),
         ("German B2", Coverage.gap),
         ("Schedules maintenance for wind turbines", Coverage.covered),
-        ("Kindness", Coverage.gap),
+        ("Kindness", Coverage.unclear),
         ("熟练使用 Kubernetes", Coverage.gap),
         ("You have improved latency in an alerting or monitoring system", Coverage.partial),
     ],

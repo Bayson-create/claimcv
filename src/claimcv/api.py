@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import __version__
 from .export import MEDIA, Format
 from .llm import ModelError
-from .profile_io import ProfileError
+from .profile_io import ProfileError, from_json_resume
 from .service import MAX_TEXT, Kind, Service, ServiceError
 from .sources import SourceError
 from .store import ConflictError, NotFoundError
@@ -40,6 +40,10 @@ class Body(BaseModel):
 class ProfileIn(Body):
     source: str
     base_version: int = Field(ge=0)
+
+
+class ResumeIn(Body):
+    resume: str
 
 
 class JobIn(Body):
@@ -152,6 +156,11 @@ def create_app(service: Service) -> FastAPI:
     @app.put("/api/profile")
     def save_profile(body: ProfileIn) -> Any:
         return jsonable_encoder(service.save_profile(body.source, body.base_version))
+
+    @app.post("/api/profile/import")
+    def import_resume(body: ResumeIn) -> dict[str, str]:
+        """Converts only. Nothing is stored until the person saves it."""
+        return {"source": from_json_resume(body.resume)}
 
     @app.get("/api/jobs")
     def jobs() -> Any:

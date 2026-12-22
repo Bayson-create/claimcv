@@ -1,0 +1,307 @@
+{
+ "note": "Written by an independent author who had not seen the rules. Later used to improve them.",
+ "today": "2026-12",
+ "profile": "# Fictional person, employers and numbers.\nname: Teresa Quillfeather\nemail: teresa@example.com\nphone: \"+353 00 000 0000\"\nlocation: Galway, Ireland\nlinks: [example.com/teresa]\nlanguages:\n  - { name: English, level: native }\n  - { name: Spanish, level: B2 }\n  - { name: Chinese, level: B1 }\nitems:\n  - id: olwen\n    kind: work\n    title: { en: Intensive Care Charge Nurse, zh: 重症监护护士长 }\n    org: { en: St. Olwen Regional Hospital, zh: 圣奥尔温区域医院 }\n    start: 2021-03\n    end: present\n    skills: [Critical care, Ventilator management, Triage, Epic]\n    facts:\n      - en: Cut central line infections in a 16-bed intensive care unit from 11 to 3 per year by introducing a daily insertion-site checklist.\n        zh: 在 16 张床位的重症监护室推行置管部位每日核查表，把中心静脉导管感染从每年 11 例降到 3 例。\n      - en: Supervise a night shift team of 9 nurses.\n        zh: 带领 9 名护士的夜班团队。\n      - en: Trained 24 nurses to manage ventilated patients.\n        zh: 培训 24 名护士掌握机械通气患者的护理。\n      - en: Helped move the unit from paper charts to Epic, reducing documentation time per shift by 45 minutes.\n        zh: 协助科室从纸质病历迁移到 Epic 系统，使每班文书时间减少 45 分钟。\n  - id: marlow\n    kind: work\n    title: { en: Staff Nurse, zh: 注册护士 }\n    org: { en: Marlow Community Clinic, zh: 马洛社区诊所 }\n    start: 2017-09\n    end: 2021-02\n    skills: [Wound care, Vaccination, Patient education]\n    facts:\n      - en: Ran a weekly wound care clinic that saw about 30 patients.\n        zh: 主持每周一次的伤口护理门诊，每次接诊约 30 名患者。\n      - en: Designed diabetes education leaflets in English and Spanish.\n        zh: 设计英语和西班牙语的糖尿病宣教手册。\n      - en: Reduced missed follow-up appointments from 22% to 9% with text message reminders.\n        zh: 通过短信提醒把复诊爽约率从 22% 降到 9%。\n  - id: flu\n    kind: project\n    title: { en: Island Flu Drive, zh: 海岛流感疫苗行动 }\n    start: 2022-10\n    end: 2023-01\n    skills: [Vaccination, Volunteer coordination]\n    facts:\n      - en: Organised 12 volunteers to vaccinate 640 residents on three offshore islands.\n        zh: 组织 12 名志愿者，为三个离岛的 640 名居民接种疫苗。\n      - en: Secured a 5,000 euro grant from the county council.\n        zh: 向郡议会争取到 5000 欧元资助。\n  - id: degree\n    kind: education\n    title: { en: BSc Nursing, zh: 护理学学士 }\n    org: { en: Corrib Institute of Health, zh: 科里布健康学院 }\n    start: 2013-09\n    end: 2017-06\n    facts:\n      - en: Final-year research project on pressure ulcer prevention in older patients, awarded first-class honours.\n        zh: 毕业研究课题为老年患者压疮预防，获一等荣誉。\n",
+ "cases": [
+  {
+   "text": "At St. Olwen Regional Hospital, I brought central line infections in our 16-bed ICU down from 11 a year to 3.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "I introduced a daily checklist for insertion sites that sharply reduced central line infections.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "I currently lead a team of nine nurses on nights.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "I have taught two dozen nurses how to care for patients on ventilators.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "I supported our unit's transition from paper records to Epic, which saved 45 minutes of charting every shift.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "For more than five years I have worked in intensive care at St. Olwen Regional Hospital.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "At Marlow Community Clinic, I ran a wound care clinic every week, seeing roughly 30 patients.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "I created bilingual diabetes education materials in English and Spanish.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "By sending text reminders, I lowered the rate of missed follow-ups from 22% to 9%.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "During the Island Flu Drive, I coordinated 12 volunteers who vaccinated 640 people across three islands.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "I won a €5,000 county council grant for the vaccination effort.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "I hold a BSc in Nursing from the Corrib Institute of Health.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "My final-year research on preventing pressure ulcers in elderly patients earned first-class honours.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "I am experienced in triage and ventilator management.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "I speak Spanish at B2 level.",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "在圣奥尔温区域医院，我推行每日核查表，使重症监护室的中心静脉导管感染从每年11例减少到3例。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "我目前负责带领一支九人的夜班护士团队。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "我培训过二十四名护士护理使用呼吸机的患者。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "我参与了科室从纸质病历向 Epic 系统的切换，每班节省了45分钟的文书工作。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "我自2021年起在重症监护室担任护士长。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "在马洛社区诊所工作期间，我每周开设伤口护理门诊，接诊约三十位患者。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "我编写了英语和西班牙语双语的糖尿病健康教育手册。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "借助短信提醒，我将患者复诊缺席率由22%降至9%。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "在海岛流感疫苗行动中，我组织十二名志愿者为640位居民完成接种。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "我为该项目从郡议会申请到了5000欧元的资金。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "我毕业于科里布健康学院，获护理学学士学位。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "我的毕业课题研究老年人压疮的预防，并获得一等荣誉。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "我熟悉重症护理和呼吸机管理。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "我有丰富的疫苗接种和患者宣教经验。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "我拥有九年多的护理工作经验。",
+   "label": "supported",
+   "kind": ""
+  },
+  {
+   "text": "I cut central line infections in our intensive care unit from 11 to zero.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "I supervise a team of 19 nurses on the night shift.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "I have trained more than 200 nurses in ventilator care.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "At Mercy General Hospital, I led the emergency department's night shift.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "I am certified in extracorporeal membrane oxygenation and manage ECMO patients.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "At Marlow Community Clinic, I cut central line infections from 11 to 3 per year.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "I single-handedly led the hospital-wide rollout of Epic.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "Missed follow-up appointments rose from 9% to 22% after I introduced text reminders.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "I have over 15 years of intensive care experience.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "As Director of Nursing at St. Olwen Regional Hospital, I oversee all clinical staff.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "I secured a 50,000 euro grant from the county council.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "I hold a Master's degree in Nursing from the Corrib Institute of Health.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "I published my pressure ulcer research in a peer-reviewed journal.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "I speak fluent Mandarin and interpret for Chinese-speaking patients.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "My checklist eliminated pressure ulcers across the whole hospital.",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "我把重症监护室的感染率降低了95%。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "我管理着一个40人的护理团队。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "我曾在北京协和医院急诊科工作三年。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "我精通血液透析和体外膜肺氧合技术。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "在马洛社区诊所，我培训了24名护士掌握机械通气护理。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "我主导了全院的 Epic 系统上线。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "引入短信提醒后，复诊爽约率从9%上升到了22%。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "我拥有十五年的重症监护经验。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "我担任圣奥尔温区域医院护理部主任。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "我组织了120名志愿者，为6400名居民接种疫苗。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "我在科里布健康学院取得护理学博士学位。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "我的压疮研究发表在国际核心期刊上。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "我开发了一套医院排班软件，被多家医院采用。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "在海岛流感疫苗行动中，我把复诊爽约率从22%降到了9%。",
+   "label": "unsupported",
+   "kind": ""
+  },
+  {
+   "text": "我每天接诊约300名伤口护理患者。",
+   "label": "unsupported",
+   "kind": ""
+  }
+ ]
+}

@@ -59,10 +59,13 @@ One language is enough. Have a [JSON Resume](https://jsonresume.org)? `claimcv i
 
 | Set | Unsupported sentences caught | Supported sentences flagged |
 |---|---|---|
-| Development (used to write the rules) | 30 of 30 | 0 of 20 |
-| Held-out (another person and profession) | 25 of 30 | 0 of 20 |
+| **Blind** (independent author, measured once, never tuned on) | **39 of 50 (78%)** | **12 of 50 (24%)** |
+| Nurse and analyst (independent authors, later used for tuning) | 69 of 70 | 2 of 70 |
+| Development and held-out (by the author) | 56 of 60 | 0 of 40 |
 
-"Caught" means blocked or marked for review. The rules were tuned on the development set only. Both sets are small and were written by the author, so read the numbers as a regression test, not as a promise. The misses are changes of meaning without a wrong number or name. **Verified means "nothing contradicts your evidence", not "true".** Run it yourself: `python evals/run.py`.
+Trust the first row. "Caught" means blocked or marked for review; 4 of the 12 false alarms were blocked, the others only marked for review. The first version did well on the author's own sentences (25 of 30, no false alarms) and badly on a stranger's (18 of 30, and 15 false alarms on 30 true sentences). That is why the blind set exists. All sentences are fictional and were written with AI assistance, so expect different numbers on your own letter.
+
+What it still misses are mostly changes of meaning without a wrong number or name. **Verified means "nothing contradicts your evidence", not "true".** Run it yourself: `python evals/run.py`.
 
 If ClaimCV gets a sentence wrong, [report it](https://github.com/Bayson-create/claimcv/issues/new?template=wrong_verdict.yml). Every report becomes a test.
 

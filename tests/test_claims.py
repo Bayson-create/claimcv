@@ -7,6 +7,7 @@ from hypothesis import strategies as st
 from claimcv.core.claims import check_claims
 from claimcv.core.evidence import EvidenceIndex
 from claimcv.core.models import Claim, Job, Verdict
+from claimcv.profile_io import parse_profile
 
 
 def one(text: str, index: EvidenceIndex, job: Job | None = None) -> Claim:
@@ -123,3 +124,59 @@ def test_every_fact_verifies_itself(index: EvidenceIndex) -> None:
         for text in (item.en, item.zh):
             verdicts = {claim.verdict for claim in check_claims(f"- {text}", index)}
             assert verdicts <= {Verdict.verified, Verdict.neutral}, (text, verdicts)
+
+
+NURSE = """
+name: T
+items:
+  - id: ward
+    kind: work
+    title: { en: Charge Nurse, zh: 护士长 }
+    org: { en: Olwen Hospital, zh: 圣奥尔温医院 }
+    start: 2021-01
+    end: present
+    skills: [Triage]
+    facts:
+      - en: Cut infections in the intensive care unit from 12 to 3 per year.
+        zh: 把重症监护室的感染从每年 12 例降到 3 例。
+      - en: Led 4 nurses and 1 doctor.
+        zh: 带领 4 名护士和 1 名医生。
+      - en: Raised booking completion from 54% to 67%.
+        zh: 把预约完成率从 54% 提升到 67%。
+  - id: clinic
+    kind: work
+    title: { en: Staff Nurse, zh: 注册护士 }
+    org: { en: Marlow Clinic, zh: 马洛诊所 }
+    start: 2018-01
+    end: 2020-12
+    facts:
+      - en: Trained 24 nurses with Google Sheets.
+        zh: 用 Google 表格培训 24 名护士。
+"""
+
+
+@pytest.mark.parametrize(
+    ("text", "flagged"),
+    [
+        ("I trained two dozen nurses at Marlow Clinic.", False),
+        ("我培训过二十四名护士。", False),
+        ("I cut infections in the ICU by 75%.", False),
+        ("I led a five-person team at Olwen Hospital.", False),
+        ("I raised booking completion by 13 percentage points.", False),
+        ("I have worked at Olwen Hospital for more than five years.", False),
+        ("I am experienced in triage.", False),
+        ("I have worked at Olwen Hospital for eight years.", True),
+        ("我把感染率降低了95%。", True),
+        ("我培训了120名护士。", True),
+        ("我在北京协和医院工作。", True),
+        ("At Marlow Clinic I cut infections from 12 to 3 per year.", True),
+        ("我把预约完成率从67%提升到了54%。", True),
+        ("I worked at Google.", True),
+        ("I published my work in a peer-reviewed journal.", True),
+        ("我拥有十五年的护理经验。", True),
+    ],
+)
+def test_sentences_that_independent_authors_wrote(text: str, flagged: bool) -> None:
+    index = EvidenceIndex(parse_profile(NURSE), "2026-12")
+    claims = check_claims(text, index)
+    assert any(c.verdict in (Verdict.blocked, Verdict.review) for c in claims) is flagged, claims
