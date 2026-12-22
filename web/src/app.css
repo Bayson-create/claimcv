@@ -121,8 +121,9 @@ h2 { font-size: 19px; line-height: 1.35; font-weight: 600; }
 .editing textarea:focus-visible { outline: 0; }
 .editing:focus-within { box-shadow: 0 0 0 1px var(--accent); }
 /* Out of the flow, so the two layers of text keep the same line breaks. */
-.over { position: absolute; margin: -9px 0 0 -3px; line-height: 1; color: var(--good); }
-.over .icon { width: 13px; height: 13px; stroke-width: 3.5; }
+/* Only `left` is given: the icon keeps the height of the line it belongs to and stands in the margin. */
+.over { position: absolute; left: 14px; margin-top: 4px; line-height: 1; color: var(--good); }
+.over .icon { width: 16px; height: 16px; stroke-width: 3; }
 .review .over { color: var(--warn); } .blocked .over { color: var(--bad); }
 .block + .block { margin-top: 1lh; }
 .block p { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -264,6 +265,8 @@ form > .error { margin-top: 12px; }
   .desk .paper { padding: 20px 18px; }
   .desk .paper.editing { padding: 0; }
   .mirror, .editing textarea { padding: 20px 18px; }
+  .over { left: 2px; }
+  .over .icon { width: 14px; height: 14px; }
   .item { grid-template-columns: minmax(0, 1fr); }
   .two, .versions { grid-template-columns: minmax(0, 1fr); }
   .versions ul { max-height: 22vh; }

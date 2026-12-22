@@ -123,7 +123,7 @@ export function Paper({ text, claims, selected, proof, onSelect, onChange, area,
   };
   const editMark = (index: number, body: string) => (
     <mark className={`claim ${claims[index]!.verdict}`} data-on={index === selected || undefined}>
-      {body}{body.length > 0 && <span className="over"><Icon name={VERDICT_ICON[claims[index]!.verdict]} /></span>}
+      <span className="over"><Icon name={VERDICT_ICON[claims[index]!.verdict]} /></span>{body}
     </mark>
   );
   const followCaret = () => {
