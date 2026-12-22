@@ -59,8 +59,8 @@ One language is enough. Have a [JSON Resume](https://jsonresume.org)? `claimcv i
 
 | Set | Unsupported sentences caught | Supported sentences flagged |
 |---|---|---|
-| **Blind** (independent author, measured once, never tuned on) | **39 of 50 (78%)** | **12 of 50 (24%)** |
-| Nurse and analyst (independent authors, later used for tuning) | 69 of 70 | 2 of 70 |
+| **Blind** (written by a separate AI model session, measured once, never tuned on) | **39 of 50 (78%)** | **12 of 50 (24%)** |
+| Nurse and analyst (separate AI sessions, later used for tuning) | 69 of 70 | 2 of 70 |
 | Development and held-out (by the author) | 56 of 60 | 0 of 40 |
 
 Trust the first row. "Caught" means blocked or marked for review; 4 of the 12 false alarms were blocked, the others only marked for review. The first version did well on the author's own sentences (25 of 30, no false alarms) and badly on a stranger's (18 of 30, and 15 false alarms on 30 true sentences). That is why the blind set exists. All sentences are fictional and were written with AI assistance, so expect different numbers on your own letter.
