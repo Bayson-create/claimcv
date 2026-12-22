@@ -1,17 +1,22 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api, type Item, type Profile } from "./api";
 import { useText } from "./i18n";
 import { ItemForm } from "./ItemForm";
 import { Confirm, Dialog, Field, pick, useErrorText, useLeave } from "./ui";
 
-/** The entry whose employer or title the sentence names. Otherwise the person has to choose: a wrong employer is worse than one more click. */
+/** The entry whose employer the sentence names, or its title when it has no employer. Otherwise the person has to choose: a wrong employer is worse than one more click. */
 function guess(items: Item[], quote = ""): string {
-  const named = items.filter((entry) => [entry.org, entry.title].some((text) => text && [text.en, text.zh].some((name) => name && quote.toLowerCase().includes(name.toLowerCase()))));
+  const named = items.filter((entry) => {
+    const text = entry.org ?? entry.title;
+    return [text.en, text.zh].some((name) => name && quote.toLowerCase().includes(name.toLowerCase()));
+  });
   return named.length === 1 ? named[0]!.id : "";
 }
 
 /** One fact in both languages, side by side, so that neither goes stale. */
-export function FactForm({ profile, item, position, quote, onSaved, onClose }: {
+export function FactForm({ profile, item, position, quote, uses, onSaved, onClose }: {
+  /** Where the fact is cited, to be seen before it is deleted. */
+  uses?: ReactNode;
   profile: Profile; item?: string; position?: number; quote?: string; onSaved: (saved: Profile) => void; onClose: () => void;
 }) {
   const { t, lang } = useText();
@@ -59,7 +64,9 @@ export function FactForm({ profile, item, position, quote, onSaved, onClose }: {
       </form>
       {confirm}
       {deleting && position && <Confirm title={t("delete_fact_question")} action={t("delete")} onNo={() => setDeleting(false)}
-        onYes={() => run(api.dropFact(home, position, profile.version))} />}
+        onYes={() => run(api.dropFact(home, position, profile.version))}>
+        <p className="quote">{pick(old, lang)}</p>{uses}
+      </Confirm>}
     </Dialog>
   );
 }

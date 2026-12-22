@@ -141,14 +141,18 @@ class Service:
         order = {Decision.pursue: 0, Decision.consider: 1, Decision.skip: 2}
         return sorted(rows, key=lambda r: (order[r["decision"]], -r["score"], -r["id"]))
 
-    def _open_claims(self, job_id: int, job: Job, index: EvidenceIndex) -> dict[str, int]:
+    def _open_claims(self, job_id: int, job: Job, index: EvidenceIndex) -> dict[str, Any]:
         """Changed evidence can unsettle a letter written long ago, so the list says which."""
         reports = [
             check_text(draft["text"], index, job, letter=kind == "letter")
             for kind in ("letter", "cv")
             if (draft := self.store.draft(job_id, kind))
         ]
-        return {"blocked": sum(r.blocked for r in reports), "review": sum(r.review for r in reports)}
+        return {
+            "blocked": sum(r.blocked for r in reports),
+            "review": sum(r.review for r in reports),
+            "facts": sorted({fact for r in reports for claim in r.claims for fact in claim.facts}),
+        }
 
     def job(self, job_id: int) -> dict[str, Any]:
         row = self.store.job(job_id)

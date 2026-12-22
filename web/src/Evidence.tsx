@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { api, ApiError, type Item, type Profile } from "./api";
+import { api, ApiError, type Item, type JobRow, type Profile } from "./api";
 import { FactForm } from "./FactForm";
 import { ItemForm } from "./ItemForm";
 import { useText } from "./i18n";
-import { Confirm, Icon, Pending, Receipt, hasStash, pick, useDates, useErrorText, useLoad, useNotice, useStash } from "./ui";
+import { Confirm, Icon, Pending, Receipt, VERDICT_ICON, hasStash, pick, useDates, useErrorText, useLoad, useNotice, useStash } from "./ui";
 
 const EXAMPLE = `name: Your Name
 email: you@example.com
@@ -24,6 +24,9 @@ export function Evidence({ focus }: { focus?: string }) {
   const { t, lang } = useText();
   const dates = useDates();
   const { data, setData, error, reload } = useLoad(api.profile, "profile");
+  const [jobs, setJobs] = useState<JobRow[]>([]);
+  const [affected, setAffected] = useState<JobRow[]>([]);
+  useEffect(() => void api.jobs().then(setJobs, () => undefined), []);
   const [source, setSource] = useState(() => hasStash("evidence"));
   const [form, setForm] = useState<{ item: string; position?: number } | null>(null);
   const [entry, setEntry] = useState<Item | "new" | null>(null);
@@ -38,7 +41,23 @@ export function Evidence({ focus }: { focus?: string }) {
   }, [focus, data]);
   if (!data) return <Pending error={error} retry={reload} />;
   const { profile } = data;
-  const accept = (next: Profile) => { setData(next); setSource(false); setForm(null); setEntry(null); setFailed(null); setNotice(t("saved")); };
+  const accept = (next: Profile) => {
+    const changed = form?.position ? `${form.item}.${form.position}` : entry && entry !== "new" ? `${entry.id}.` : null;
+    setData(next); setSource(false); setForm(null); setEntry(null); setFailed(null); setNotice(t("saved"));
+    void api.jobs().then((now) => {
+      setAffected(now.filter((job) => {
+        const before = jobs.find((old) => old.id === job.id);
+        return before && (before.blocked !== job.blocked || before.review !== job.review
+          || (changed !== null && before.facts.some((fact) => (changed.endsWith(".") ? fact.startsWith(changed) : fact === changed))));
+      }));
+      setJobs(now);
+    }, () => undefined);
+  };
+  const uses = (reference: string) => {
+    const found = jobs.filter((job) => job.facts.includes(reference));
+    if (!found.length) return null;
+    return <span className="uses">{t("used_for")}{found.map((job) => <a key={job.id} href={`#/jobs/${job.id}`}>{job.org || job.title}</a>)}</span>;
+  };
   const load = async (picked: File | undefined) => {
     if (picked) await api.importResume(await picked.text()).then((result) => api.saveProfile(result.source, data.version)).then(accept, setFailed);
     if (file.current) file.current.value = "";
@@ -55,6 +74,17 @@ export function Evidence({ focus }: { focus?: string }) {
         {!source && <div className="row"><button className="button" onClick={() => setSource(true)}>{t("source")}</button>
           {profile.items.length > 0 && <button className="button primary" onClick={() => setEntry("new")}><Icon name="plus" />{t("add_item")}</button>}</div>}
       </div>
+      {affected.length > 0 && !source && (
+        <section className="affected">
+          <h2>{t("check_again")}</h2>
+          <ul>{affected.map((job) => (
+            <li key={job.id}><a href={`#/jobs/${job.id}`}>{[job.title, job.org].filter(Boolean).join(" · ")}</a>
+              {(["blocked", "review"] as const).map((verdict) => job[verdict] > 0 && (
+                <span key={verdict} className={`tag ${verdict}`}><Icon name={VERDICT_ICON[verdict]} />{t(`${verdict}_count`, { value: job[verdict] })}</span>
+              ))}</li>
+          ))}</ul>
+        </section>
+      )}
       {!source && profile.items.length === 0 && (
         <div className="empty">
           <p>{t("no_evidence_yet")}</p>
@@ -76,12 +106,13 @@ export function Evidence({ focus }: { focus?: string }) {
           <div className="receipts">
             {item.facts.map((_, i) => <Receipt key={i} item={item} fact={i} reference={`${item.id}.${i + 1}`} lang={lang} short onEdit={() => setForm({ item: item.id, position: i + 1 })}>
               {data.disagree.includes(`${item.id}.${i + 1}`) && <span className="tag review"><Icon name="question" />{t("disagree")}</span>}
+              {uses(`${item.id}.${i + 1}`)}
             </Receipt>)}
             <button className="add" onClick={() => setForm({ item: item.id })}><Icon name="plus" />{t("add_evidence")}</button>
           </div>
         </section>
       ))}
-      {form && <FactForm profile={data} {...form} onClose={() => setForm(null)} onSaved={accept} />}
+      {form && <FactForm profile={data} {...form} uses={form.position ? uses(`${form.item}.${form.position}`) : undefined} onClose={() => setForm(null)} onSaved={accept} />}
       {entry && <ItemForm profile={data} item={entry === "new" ? undefined : entry} onClose={() => setEntry(null)} onSaved={accept} />}
       {toast}
     </div>

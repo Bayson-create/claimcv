@@ -16,6 +16,8 @@ export interface Report { claims: Claim[]; notes: Note[]; verified: number; revi
 export interface Draft { version: number; text: string; author: "composer" | "model" | "you"; created_at: string; report: Report }
 export interface Match { requirement: { text: string; kind: "must" | "plus" }; status: Coverage; facts: string[]; missing: string[] }
 export interface JobRow {
+  /** The facts that the letter and the CV rest on. */
+  facts: string[];
   id: number; title: string; org: string; location: string; status: Status; origin: string;
   decision: Decision; score: number; must_covered: number; must_total: number;
   /** Sentences of its letter and CV that are not settled. */
@@ -51,7 +53,7 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request(method: string, path: string, body?: unknown): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
@@ -62,10 +64,25 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   } catch {
     throw new ApiError("offline");
   }
-  if (response.status === 204) return undefined as T;
+  if (response.ok) return response;
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new ApiError(data.code ?? "request_invalid", data.detail ?? "", data.line ?? null);
-  return data as T;
+  throw new ApiError(data.code ?? "request_invalid", data.detail ?? "", data.line ?? null);
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await request(method, path, body);
+  return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+/** Fetched first, so that a failure is reported on this page and never replaces it. */
+async function download(path: string): Promise<void> {
+  const response = await request("GET", path);
+  const name = /filename\*=UTF-8''([^;]+)/.exec(response.headers.get("Content-Disposition") ?? "")?.[1];
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = decodeURIComponent(name ?? "export");
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
 export const api = {
@@ -83,8 +100,8 @@ export const api = {
   saveDraft: (id: number, kind: Kind, text: string, base_version: number) =>
     call<JobDetail>("PUT", `/jobs/${id}/${kind}`, { text, base_version }),
   versions: (id: number, kind: Kind) => call<Version[]>("GET", `/jobs/${id}/${kind}/versions`),
-  exportUrl: (id: number, kind: Kind, format: Format, acknowledge: boolean) =>
-    `/api/jobs/${id}/${kind}/export?format=${format}${acknowledge ? "&acknowledge=true" : ""}`,
+  exportDraft: (id: number, kind: Kind, format: Format, acknowledge: boolean) =>
+    download(`/jobs/${id}/${kind}/export?format=${format}${acknowledge ? "&acknowledge=true" : ""}`),
   profile: () => call<Profile>("GET", "/profile"),
   putItem: (body: ItemBody & { base_version: number }) => call<Profile>("PUT", "/profile/items", body),
   dropItem: (item: string, base: number) => call<Profile>("DELETE", `/profile/items?item=${item}&base_version=${base}`),

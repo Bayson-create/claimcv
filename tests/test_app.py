@@ -701,6 +701,11 @@ def test_an_invalid_field_is_shown_with_its_line() -> None:
         ("招聘：高级后端工程师\n北岸科技有限公司\n要求", "高级后端工程师", "北岸科技有限公司", ""),
         ("岗位名称：护士长\n岗位职责", "护士长", "", ""),
         ("Position: Nurse at St. Olaf, Bergen", "Nurse", "St. Olaf", "Bergen"),
+        ("招聘专员\n岗位职责", "招聘专员", "", ""),
+        ("【招聘】后端工程师\n要求", "后端工程师", "", ""),
+        ("Data Analyst\nBerlin, Germany\nWe need SQL.", "Data Analyst", "", "Berlin, Germany"),
+        ("Data Analyst\nStockholm\nWe need SQL.", "Data Analyst", "", "Stockholm"),
+        ("Data Analyst\nAcme, Berlin\nWe need SQL.", "Data Analyst", "Acme", "Berlin"),
     ],
 )
 def test_the_head_of_a_posting_is_read(
@@ -714,3 +719,11 @@ def test_the_job_list_counts_open_sentences(service: Service) -> None:
     service.save_draft(job_id, "letter", "I cut costs by 88.7%.", 0)
     row = next(row for row in service.jobs() if row["id"] == job_id)
     assert (row["blocked"], row["review"]) == (1, 0)
+
+
+def test_the_job_list_names_the_facts_a_letter_rests_on(service: Service) -> None:
+    job_id = service.add_job("Nurse\nRequirements\n- Python", "", "", "", "")
+    service.save_draft(job_id, "letter", "I reduced PostgreSQL storage cost by 38%.", 0)
+    row = next(row for row in service.jobs() if row["id"] == job_id)
+    cited = {f for c in service.job(job_id)["drafts"]["letter"]["report"].claims for f in c.facts}
+    assert cited and set(row["facts"]) == cited

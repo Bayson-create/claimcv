@@ -120,12 +120,14 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // Without a field to fill in, start at the title and not at the close button.
+    if (document.activeElement?.tagName === "BUTTON") dialog?.querySelector("h2")?.focus();
     return () => dialog?.close();
   }, []);
   return (
     <dialog ref={ref} aria-label={title} onCancel={(event) => { event.preventDefault(); onClose(); }}>
       <header>
-        <h2>{title}</h2>
+        <h2 tabIndex={-1}>{title}</h2>
         <button className="button quiet square" aria-label={t("close")} onClick={onClose}><Icon name="cross" /></button>
       </header>
       {children}
@@ -168,13 +170,23 @@ export function useStash(key: string, original: string) {
 }
 export const hasStash = (key: string) => localStorage.getItem(`claimcv.unsaved.${key}`) !== null;
 
-export function Confirm({ title, action, onYes, onNo, no }: { title: string; action: string; onYes: () => void; onNo: () => void; no?: string }) {
+export function Confirm({ title, action, onYes, onNo, no, children }: { children?: ReactNode; title: string; action: string; onYes: () => unknown; onNo: () => void; no?: string }) {
   const { t } = useText();
+  const describe = useErrorText();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  // A failure stays in front of the person who caused it.
+  const yes = () => {
+    setBusy(true);
+    Promise.resolve(onYes()).catch(setError).finally(() => setBusy(false));
+  };
   return (
     <Dialog title={title} onClose={onNo}>
+      {children}
+      {error !== null && <p className="error" role="alert">{describe(error)}</p>}
       <footer>
         <button className="button" onClick={onNo}>{no ?? t("cancel")}</button>
-        <button className="button danger" onClick={onYes}>{action}</button>
+        <button className="button danger" disabled={busy} onClick={yes}>{action}</button>
       </footer>
     </Dialog>
   );

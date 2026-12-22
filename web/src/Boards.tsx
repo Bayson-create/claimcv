@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api, type Source } from "./api";
 import { useText } from "./i18n";
-import { Confirm, Dialog, Field, Icon, Pending, useErrorText, useLoad } from "./ui";
+import { Confirm, Dialog, Field, Icon, Pending, useErrorText, useLeave, useLoad } from "./ui";
 
 export function Boards() {
   const { t } = useText();
@@ -49,7 +49,7 @@ function Board({ source, reload }: { source: Source; reload: () => Promise<void>
         <Icon name="trash" />
       </button>
       {removing && <Confirm title={t("delete_board_question", { value: source.org })} action={t("delete")} onNo={() => setRemoving(false)}
-        onYes={() => void api.deleteSource(source.id).then(reload)} />}
+        onYes={() => api.deleteSource(source.id).then(reload)} />}
     </li>
   );
 }
@@ -59,6 +59,7 @@ function AddBoard({ onClose, onSaved }: { onClose: () => void; onSaved: () => vo
   const describe = useErrorText();
   const [board, setBoard] = useState("");
   const [org, setOrg] = useState("");
+  const { leave, confirm } = useLeave(board !== "" || org !== "", onClose);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const submit = (event: FormEvent) => {
@@ -67,16 +68,17 @@ function AddBoard({ onClose, onSaved }: { onClose: () => void; onSaved: () => vo
     api.addSource(board, org).then(onSaved, setError).finally(() => setBusy(false));
   };
   return (
-    <Dialog title={t("add_board")} onClose={onClose}>
+    <Dialog title={t("add_board")} onClose={leave}>
       <form onSubmit={submit}>
         <Field label={t("board_address")} value={board} onChange={setBoard} placeholder="https://jobs.lever.co/acme" autoFocus />
         <Field label={t("employer")} value={org} onChange={setOrg} optional />
         {error !== null && <p className="error" role="alert">{describe(error)}</p>}
         <footer>
-          <button type="button" className="button" onClick={onClose}>{t("cancel")}</button>
+          <button type="button" className="button" onClick={leave}>{t("cancel")}</button>
           <button className="button primary" disabled={busy}>{t("save")}</button>
         </footer>
       </form>
+      {confirm}
     </Dialog>
   );
 }

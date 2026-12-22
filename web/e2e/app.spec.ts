@@ -104,7 +104,7 @@ test("a failed check does not keep an old verdict", async ({ page }) => {
   await page.route("**/api/check", (route) => route.abort());
   await letter.fill("I reduced PostgreSQL storage cost by 99%.");
   await expect(page.locator(".counts")).toHaveText("");
-  await expect(page.locator(".bench-bar .error")).toBeVisible();
+  await expect(page.locator(".editing-bar .error")).toBeVisible();
   await expect(page.locator(".mirror mark.verified", { hasText: "99%" })).toHaveCount(0);
   await page.unroute("**/api/check");
   await page.getByRole("button", { name: "Try again" }).click();
@@ -172,4 +172,17 @@ test("the head of a pasted posting is filled in and can be corrected before savi
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Senior Analyst");
   await expect(page.locator(".summary")).toContainText("Fjordline Analytics");
+});
+
+test("a corrected fact names the letters that rest on it", async ({ page }) => {
+  await page.goto("/#/evidence");
+  const slip = page.locator(".receipt").filter({ hasText: "PostgreSQL storage" });
+  await expect(slip.getByRole("link", { name: "Norrland Grid" })).toBeVisible();
+  await slip.getByRole("button", { name: /Edit/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("dialog", { name: "Delete this fact?" })).toContainText("PostgreSQL storage");
+  await page.getByRole("dialog", { name: "Delete this fact?" }).getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.locator(".affected").getByRole("link", { name: /Norrland Grid/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Senior Backend Engineer");
 });

@@ -60,14 +60,14 @@ export function ItemForm({ profile, item, quote, onSaved, onClose }: {
           {langs.map((name, i) => <Field key={name} label={label("heading", name)} value={form.title[name]} optional={item && other(name)}
             autoFocus={i === 0 && !(nameless && !item)} onChange={(value) => set("title", { ...form.title, [name]: value })} />)}
           {langs.map((name) => <Field key={name} label={label("organisation", name)} value={form.org[name]} optional onChange={(value) => set("org", { ...form.org, [name]: value })} />)}
-          <Field label={t("start")} placeholder="2022-03" pattern="\d{4}-(0[1-9]|1[0-2])" value={form.start} optional={form.kind !== "work"} onChange={(value) => set("start", value)} />
+          <Field label={t("start")} placeholder={t("example", { value: "2022-03" })} pattern="\d{4}-(0[1-9]|1[0-2])" value={form.start} optional={form.kind !== "work"} onChange={(value) => set("start", value)} />
           <div>
-            <Field label={t("end")} placeholder="2024-09" pattern="\d{4}-(0[1-9]|1[0-2])" value={form.end} disabled={form.present} optional={form.kind !== "work" || form.present} onChange={(value) => set("end", value)} />
+            <Field label={t("end")} placeholder={t("example", { value: "2024-09" })} pattern="\d{4}-(0[1-9]|1[0-2])" value={form.end} disabled={form.present} optional={form.kind !== "work" || form.present} onChange={(value) => set("end", value)} />
             <label className="tick"><input type="checkbox" checked={form.present} onChange={(event) => set("present", event.target.checked)} />{t("present")}</label>
           </div>
         </div>
-        <Field label={t("skills")} placeholder={lang === "zh" ? "Python、数据分析" : "Python, data analysis"} value={form.skills} optional onChange={(value) => set("skills", value)} />
-        {!item && <Field label={t("fact")} rows={3} placeholder={lang === "zh" ? "把结账错误减少了 31%。" : "Reduced checkout errors by 31%."} value={form.fact} optional={!quote} onChange={(value) => set("fact", value)} />}
+        <Field label={t("skills")} placeholder={t("example", { value: lang === "zh" ? "Python、数据分析" : "Python, data analysis" })} value={form.skills} optional onChange={(value) => set("skills", value)} />
+        {!item && <Field label={t("fact")} rows={3} placeholder={t("example", { value: lang === "zh" ? "把结账错误减少了 31%。" : "Reduced checkout errors by 31%." })} value={form.fact} optional={!quote} onChange={(value) => set("fact", value)} />}
         {error !== null && <p className="error" role="alert">{describe(error)}</p>}
         <footer>
           {item && <button type="button" className="button quiet remove" disabled={busy} onClick={() => setDeleting(true)}>{t("delete")}</button>}

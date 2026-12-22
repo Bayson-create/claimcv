@@ -58,8 +58,8 @@ export function JobPage({ id }: { id: number }) {
   };
   const download = (acknowledge: boolean) => {
     setPopup(null);
-    location.assign(api.exportUrl(id, kind, format, acknowledge));
-    setNotice(t("exported"));
+    setError(null);
+    api.exportDraft(id, kind, format, acknowledge).then(() => setNotice(t("exported")), setError);
   };
   const exporter = draft && !editing && (
     <div className="row exporter">
@@ -169,7 +169,7 @@ export function JobPage({ id }: { id: number }) {
       {popup === "history" && <History id={id} kind={kind} onClose={() => setPopup(null)}
         onRestore={(old) => { setPopup(null); void run(api.saveDraft(id, kind, old.text, draft?.version ?? 0)).then((ok) => { if (ok) setNotice(t("restored", { value: old.version })); }); }} />}
       {popup === "delete" && <Confirm title={t("delete_question")} action={t("delete")} onNo={() => setPopup(null)}
-        onYes={() => void api.deleteJob(id).then(() => { location.hash = "#/"; }, setError)} />}
+        onYes={() => api.deleteJob(id).then(() => { location.hash = "#/"; })} />}
       {popup === "open" && draft && (
         <Dialog title={t("export_question", { blocked: draft.report.blocked, review: draft.report.review })} onClose={() => setPopup(null)}>
           <div className="open-claims">
@@ -183,7 +183,7 @@ export function JobPage({ id }: { id: number }) {
             ))}
           </div>
           <footer>
-            <button className={`button${draft.report.blocked ? " danger" : ""}`} onClick={() => download(true)}>{draft.report.blocked ? t("export_blocked", { value: draft.report.blocked }) : t("export_anyway")}</button>
+            <button className={`button${draft.report.blocked ? " risky" : ""}`} onClick={() => download(true)}>{draft.report.blocked ? t("export_blocked", { value: draft.report.blocked }) : t("export_anyway")}</button>
             <button className="button primary" onClick={() => { setPopup(null); setSelected(firstOpen(draft.report.claims)); setEditing(true); }}>{t("edit")}</button>
           </footer>
         </Dialog>
@@ -331,12 +331,12 @@ function Workbench({ id, kind, draft, items, editing, busy, actions, revision, o
             <button key={verdict} className={`tag ${verdict}`} onClick={() => step((c) => c.verdict === verdict)}><Icon name={VERDICT_ICON[verdict as "verified"]} />{label}</button>
           ))}
         </div>
-        <span className="checking" role="status">{editing ? (checking ? t("checking") : stash.dirty && failed === null ? t("unsaved") : "") : ""}</span>
-        {editing && failed !== null && !checking && (
-          <span className="error row" role="alert">{describe(failed)}<button className="button" onClick={() => setAttempt(attempt + 1)}>{t("retry")}</button></span>
-        )}
         {editing && actions && createPortal(
           <>
+            <span className="checking" role="status">{checking ? t("checking") : stash.dirty && failed === null ? t("unsaved") : ""}</span>
+            {failed !== null && !checking && (
+              <span className="error row" role="alert">{describe(failed)}<button className="button" onClick={() => setAttempt(attempt + 1)}>{t("retry")}</button></span>
+            )}
             <button className="button" onClick={() => (stash.dirty ? setLeaving(true) : onClose())}>{t("cancel")}</button>
             <button className="button primary" disabled={!canSave} onClick={save}>{t("save")}</button>
           </>, actions,
