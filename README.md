@@ -85,6 +85,12 @@ Your name, e-mail address and phone number are not sent. Your facts and the post
 
 `claimcv check` returns 1 when a claim is blocked, 2 when it cannot run, and `--format json` prints offsets, verdicts and reasons.
 
+## What it does not do yet
+
+- It cannot read a PDF or Word CV. Type your facts once, or import JSON Resume.
+- The job list has no search or filter. The best matches come first.
+- It guesses title, employer and place of a pasted posting, so look at them before you save.
+
 ## Privacy and security
 
 Data stays in one SQLite file in `~/.claimcv`. There is no telemetry. The server listens on localhost, refuses requests from other sites, and contacts only three fixed job-board hosts and the model you configure. There is no login, so do not put it on a public address. See the [threat model](https://github.com/Bayson-create/claimcv/blob/main/docs/THREAT_MODEL.md).
