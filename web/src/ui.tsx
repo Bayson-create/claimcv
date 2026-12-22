@@ -1,0 +1,150 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ApiError, type Coverage, type Item, type Text, type Verdict } from "./api";
+import { useText, type Lang } from "./i18n";
+
+const PATHS = {
+  check: "m5 12.500 4.500 4.500L19 7.500",
+  question: "M9 9a3 3 0 1 1 4.200 2.700c-.8.4-1.200 1-1.200 1.900v.4M12 17.500v.1",
+  cross: "m7 7 10 10M17 7 7 17",
+  half: "M6 12h12",
+  plus: "M12 5v14M5 12h14",
+  back: "m14 6-6 6 6 6",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100",
+  moon: "M19 14.500A7.500 7.500 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500Z",
+  trash: "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12",
+  link: "M10 14 19 5M13 5h6v6M17 14v5H5V7h5",
+} as const;
+
+export function Icon({ name }: { name: keyof typeof PATHS }) {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+export const VERDICT_ICON = { verified: "check", review: "question", blocked: "cross", neutral: "half" } as const;
+const COVERAGE_ICON = { covered: "check", partial: "half", gap: "cross" } as const;
+
+export function VerdictTag({ verdict }: { verdict: Verdict }) {
+  const { m } = useText();
+  return (
+    <span className={`tag ${verdict}`}>
+      <Icon name={VERDICT_ICON[verdict]} />
+      {m("verdict", verdict)}
+    </span>
+  );
+}
+
+export function CoverageMark({ status }: { status: Coverage }) {
+  const { m } = useText();
+  return (
+    <span className={`tag ${status}`}>
+      <Icon name={COVERAGE_ICON[status]} />
+      {m("coverage", status)}
+    </span>
+  );
+}
+
+export function pick(text: Text | null | undefined, lang: Lang): string {
+  return text ? text[lang] || text.en || text.zh : "";
+}
+
+export function useDates() {
+  const { t } = useText();
+  return (item: Item) =>
+    item.start ? `${item.start} – ${!item.end || item.end === "present" ? t("present") : item.end}` : "";
+}
+
+/** A receipt: the torn edge is used for evidence and for nothing else. */
+export function Receipt({ item, fact, reference, lang }: { item: Item; fact: number; reference: string; lang: Lang }) {
+  const dates = useDates();
+  return (
+    <article className="receipt">
+      <header>
+        <span>{pick(item.org ?? item.title, lang)}</span>
+        <code>{reference}</code>
+      </header>
+      <p>{pick(item.facts[fact], lang)}</p>
+      <footer>{dates(item)}</footer>
+    </article>
+  );
+}
+
+export function useErrorText() {
+  const { m, t } = useText();
+  return useCallback(
+    (error: unknown) => {
+      if (!(error instanceof ApiError)) return m("errors", "request_invalid");
+      const where = error.line ? ` · ${t("line", { value: error.line })}` : "";
+      return `${m("errors", error.code)}${where}${error.detail ? ` · ${error.detail}` : ""}`;
+    },
+    [m, t],
+  );
+}
+
+export function useLoad<T>(load: () => Promise<T>, key: unknown) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const loader = useRef(load);
+  loader.current = load;
+  const reload = useCallback(() => {
+    setError(null);
+    return loader.current().then(setData, setError);
+  }, []);
+  useEffect(() => {
+    void reload();
+  }, [reload, key]);
+  return { data, setData, error, reload };
+}
+
+export function Pending({ error, retry }: { error: unknown; retry: () => void }) {
+  const { t } = useText();
+  const describe = useErrorText();
+  if (!error) return <p className="empty" role="status">{t("loading")}</p>;
+  return (
+    <div className="empty" role="alert">
+      <p>{describe(error)}</p>
+      <button className="button" onClick={retry}>{t("retry")}</button>
+    </div>
+  );
+}
+
+export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const { t } = useText();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+  return (
+    <dialog ref={ref} aria-label={title} onCancel={(event) => { event.preventDefault(); onClose(); }}>
+      <header>
+        <h2>{title}</h2>
+        <button className="button quiet square" aria-label={t("close")} onClick={onClose}><Icon name="cross" /></button>
+      </header>
+      {children}
+    </dialog>
+  );
+}
+
+export function Field(props: {
+  label: string; value: string; onChange: (value: string) => void; optional?: boolean; rows?: number;
+  type?: string; placeholder?: string; autoFocus?: boolean;
+}) {
+  const { t } = useText();
+  const shared = {
+    value: props.value,
+    placeholder: props.placeholder,
+    required: !props.optional,
+    autoFocus: props.autoFocus,
+    onChange: (event: { target: { value: string } }) => props.onChange(event.target.value),
+  };
+  return (
+    <label className="field">
+      <span>{props.label}{props.optional && <small>{t("optional")}</small>}</span>
+      {props.rows ? <textarea rows={props.rows} {...shared} /> : <input type={props.type ?? "text"} {...shared} />}
+    </label>
+  );
+}
