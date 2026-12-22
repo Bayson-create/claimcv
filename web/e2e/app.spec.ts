@@ -201,3 +201,16 @@ test("a failed export says so where the person is", async ({ page }) => {
   await page.getByRole("alert").getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("an experience without an end is not shown as going on", async ({ page }) => {
+  await page.goto("/#/evidence");
+  await page.getByRole("button", { name: "Add experience" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Education" }).click();
+  await dialog.getByLabel("Role, project or degree").fill("Night school");
+  await dialog.getByLabel("Start").fill("2020-09");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  const head = page.locator(".item", { hasText: "Night school" }).locator(".item-head");
+  await expect(head).toContainText("2020-09");
+  await expect(head).not.toContainText("present");
+});

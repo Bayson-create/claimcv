@@ -54,7 +54,7 @@ export function pick(text: Text | null | undefined, lang: Lang): string {
 export function useDates() {
   const { t } = useText();
   return (item: Item) =>
-    item.start ? `${item.start} – ${!item.end || item.end === "present" ? t("present") : item.end}` : "";
+    [item.start, item.end === "present" ? t("present") : item.end].filter(Boolean).join(" – ");
 }
 
 /** A receipt: the torn edge is used for evidence and for nothing else. `short` leaves out what the page already says. */
