@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from datetime import date
 from importlib.resources import files
@@ -14,10 +15,10 @@ from .core.compose import compose_cv, compose_letter, pick_language
 from .core.evidence import EvidenceIndex, strip_refs
 from .core.jobs import dedup_key, parse_job
 from .core.match import match_job
-from .core.models import CheckReport, Decision, Job, Lang, MatchReport, Profile
+from .core.models import CheckReport, Decision, Job, Lang, MatchReport, Profile, Text
 from .export import Format, render
 from .llm import Writer
-from .profile_io import parse_profile
+from .profile_io import parse_profile, set_fact
 from .sources import Board, fetch_board, parse_board
 from .store import Store
 
@@ -57,12 +58,22 @@ class Service:
             "profile": index.profile,
             "years": index.years(),
             "facts": len(index.facts),
+            "disagree": [fact.ref for fact in index.facts.values() if fact.disagrees],
         }
 
     def save_profile(self, source: str, base_version: int) -> dict[str, Any]:
         parse_profile(source)
         self.store.save_profile(source, base_version)
         return self.profile()
+
+    def set_fact(self, item: str, position: int | None, en: str, zh: str, base_version: int) -> dict[str, Any]:
+        en, zh = (" ".join(text.split()) for text in (en, zh))
+        if not en and not zh:
+            raise ServiceError("fact_empty")
+        _, source = self.store.profile_source()
+        if not source:
+            raise ServiceError("no_evidence")
+        return self.save_profile(set_fact(source, item, position, Text(en=en, zh=zh)), base_version)
 
     # -- jobs
 
@@ -76,6 +87,12 @@ class Service:
         job = parse_job(text, title=title, org=org, location=location, url=url)
         job_id, _ = self.store.add_job(job, dedup_key(url=url, org=org, title=job.title))
         return job_id
+
+    def edit_job(self, job_id: int, title: str, org: str, location: str) -> None:
+        if not title.strip():
+            raise ServiceError("request_invalid", 422)
+        job: Job = self.store.job(job_id)["job"]
+        self.store.update_job(job_id, job.model_copy(update={"title": title, "org": org, "location": location}))
 
     def jobs(self) -> list[dict[str, Any]]:
         index = self.index()
@@ -165,6 +182,11 @@ class Service:
                 {"kind": kind, "version": draft["version"], "blocked": report.blocked},
             )
         return render(draft["text"], fmt, pick_language(job))
+
+    def file_name(self, job_id: int, kind: Kind, fmt: Format) -> str:
+        job: Job = self.store.job(job_id)["job"]
+        parts = [re.sub(r"[^\w.-]+", "-", part).strip("-.")[:40] for part in (job.org, job.title)]
+        return "-".join(part for part in [*parts, kind] if part) + f".{fmt}"
 
     # -- job boards
 

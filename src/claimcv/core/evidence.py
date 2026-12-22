@@ -22,6 +22,20 @@ class Fact:
     skills: frozenset[str]
     numbers: tuple[Number, ...]
 
+    @property
+    def disagrees(self) -> tuple[str, ...]:
+        """Figures that only one language of the fact states. One of the two was not updated."""
+        en, zh = ([n for n in numbers(text) if re.search(r"\d", n.text)] for text in (self.en, self.zh))
+        if not en or not zh:
+            return ()
+        alone = [
+            n
+            for one, other in ((en, self.zh), (zh, self.en))
+            for n in one
+            if not any(n.near(m) for m in numbers(other))
+        ]
+        return tuple(n.text for n in alone)
+
 
 @dataclass(frozen=True)
 class Scope:

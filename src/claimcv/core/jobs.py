@@ -111,17 +111,41 @@ def accepts_any(requirement: str) -> bool:
     return bool(_ANY_OF.search(re.sub(r"(?i)a/b|ci/cd|and/or", "", requirement)))
 
 
+_AT = re.compile(
+    r"^(?P<title>.{3,80}?)\s+(?:at|@)\s+(?P<org>[A-Z0-9][^,|(–]{1,60}?)(?:\s*[,|(–-]\s*(?P<location>[^)]{2,60})\)?)?$"
+)
+_HIRING = re.compile(
+    r"^(?P<org>[\u3400-\u9fffA-Za-z0-9（）()·]{2,30}?)\s*(?:诚聘|招聘|急聘)[:：\s]*(?P<title>.{2,40})$"
+)
+_LABELS = {
+    "title": re.compile(
+        r"(?mi)^\W*(?:job title|position|role|职位(?:名称)?|岗位(?:名称)?)\s*[:：]\s*(.{2,80})$"
+    ),
+    "org": re.compile(r"(?mi)^\W*(?:company|employer|公司(?:名称)?|雇主)\s*[:：]\s*(.{2,60})$"),
+    "location": re.compile(r"(?mi)^\W*(?:location|(?:工作)?地点)\s*[:：]\s*(.{2,60})$"),
+}
+
+
+def _headline(text: str) -> dict[str, str]:
+    """Title, employer and place as far as the posting names them itself."""
+    first = next((line.strip("#* ") for line in text.splitlines() if line.strip("#* ")), "")
+    match = _AT.match(first) or _HIRING.match(first)
+    found = {key: value.strip() for key, value in match.groupdict().items() if value} if match else {}
+    for key, label in _LABELS.items():
+        if labelled := label.search(text):
+            found[key] = labelled[1].strip()
+    return {"title": first[:120], **found}
+
+
 def parse_job(text: str, *, title: str = "", org: str = "", location: str = "", url: str = "") -> Job:
     if re.search(r"<(?:p|div|li|ul|br|h\d)\b", text, re.I):
         text = html_to_text(text)
     text = text.strip()
-    if not title:
-        first = next((line.strip("# *") for line in text.splitlines() if line.strip()), "")
-        title = first[:120]
+    found = _headline(text)
     return Job(
-        title=title,
-        org=org,
-        location=location,
+        title=title or found["title"],
+        org=org or found.get("org", ""),
+        location=location or found.get("location", ""),
         url=url,
         text=text,
         requirements=extract_requirements(text),

@@ -163,6 +163,13 @@ class Store:
             raise NotFoundError("job")
         return self._job(row)
 
+    def update_job(self, job_id: int, job: Job) -> None:
+        with self._write() as db:
+            db.execute(
+                "UPDATE jobs SET data = ?, updated_at = ? WHERE id = ?",
+                (job.model_dump_json(), _now(), job_id),
+            )
+
     def set_status(self, job_id: int, status: str) -> None:
         if status not in STATUSES:
             raise ValueError("unknown status")

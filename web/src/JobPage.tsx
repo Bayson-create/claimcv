@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { FactForm } from "./FactForm";
 import { api, type Claim, type Draft, type Format, type Item, type JobDetail, type Kind, type Match, type Status, type Verdict, type Version } from "./api";
 import { useText, type Lang } from "./i18n";
 import { Paper, shiftClaims, textLang } from "./Paper";
-import { Confirm, CoverageMark, Dialog, Icon, Pending, Receipt, VERDICT_ICON, VerdictTag, hasStash, useErrorText, useLoad, useStash } from "./ui";
+import { Confirm, CoverageMark, Dialog, Field, Icon, Pending, Receipt, VERDICT_ICON, VerdictTag, hasStash, useErrorText, useLoad, useStash } from "./ui";
 
 const STATUSES: Status[] = ["inbox", "preparing", "applied", "interview", "offer", "rejected", "dropped"];
 type Items = Map<string, Item>;
-type Popup = "history" | "delete" | "open" | "rewrite" | null;
+type Popup = "job" | "history" | "delete" | "open" | "rewrite" | null;
 
 const isOpen = (claim: Claim) => claim.verdict === "blocked" || claim.verdict === "review";
 const stashKey = (id: number, kind: Kind, draft: Draft) => `${id}.${kind}.${draft.version}`;
@@ -18,18 +19,25 @@ function firstOpen(claims: Claim[]): number {
 }
 
 export function JobPage({ id }: { id: number }) {
-  const { t, m, lang } = useText();
+  const { t, m } = useText();
   const describe = useErrorText();
   const page = useLoad(() => Promise.all([api.job(id), api.profile(), api.state()]), id);
   const [kind, setKind] = useState<Kind>("letter");
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState(-1);
+  const [adding, setAdding] = useState<string | null>(null);
   const [requirement, setRequirement] = useState(-1);
   const [popup, setPopup] = useState<Popup>(null);
   const [format, setFormat] = useState<Format>("docx");
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<"saved" | "exported" | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    const timer = notice && setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timer ?? undefined);
+  }, [notice]);
 
   const data = page.data;
   const draft = data?.[0].drafts[kind] ?? null;
@@ -56,6 +64,7 @@ export function JobPage({ id }: { id: number }) {
   const download = (acknowledge: boolean) => {
     setPopup(null);
     location.assign(api.exportUrl(id, kind, format, acknowledge));
+    setNotice("exported");
   };
   const exporter = draft && !editing && (
     <div className="row exporter">
@@ -75,6 +84,11 @@ export function JobPage({ id }: { id: number }) {
           <p className="summary">
             {[job.org, job.location].filter(Boolean).map((part) => <span key={part}>{part}</span>)}
             <span className={`decision ${match.decision}`}>{m("decision", match.decision)}</span>
+            {match.must_total > 0 && (
+              <button className="to-requirements" onClick={() => document.getElementById("requirements")?.scrollIntoView({ behavior: "smooth" })}>
+                {t("required_met", { covered: match.must_covered, total: match.must_total })}
+              </button>
+            )}
             {job.url && <a href={job.url} target="_blank" rel="noreferrer"><Icon name="link" />{t("link")}</a>}
           </p>
         </div>
@@ -82,6 +96,7 @@ export function JobPage({ id }: { id: number }) {
           <select aria-label={t("status")} value={detail.status} onChange={(event) => void run(api.setStatus(id, event.target.value as Status))}>
             {STATUSES.map((status) => <option key={status} value={status}>{m("status", status)}</option>)}
           </select>
+          <button className="button quiet square" aria-label={t("edit_job")} onClick={() => setPopup("job")}><Icon name="pen" /></button>
           <button className="button quiet square" aria-label={t("delete")} onClick={() => setPopup("delete")}><Icon name="trash" /></button>
         </div>
       </div>
@@ -100,10 +115,11 @@ export function JobPage({ id }: { id: number }) {
                   <span>{row.requirement.text}</span>
                   <span className="meta"><CoverageMark status={row.status} /><small>{t(row.requirement.kind)}</small></span>
                 </button>
-                {requirement === index && <RequirementProof match={row} items={items} lang={lang} />}
+                {requirement === index && <RequirementProof match={row} items={items} lang={detail.language} onAdd={setAdding} />}
               </li>
             ))}
           </ul>
+          <details className="posting"><summary>{t("posting")}</summary><p>{job.text}</p></details>
         </section>
 
         <section className="draft" aria-label={t(kind)}>
@@ -114,6 +130,7 @@ export function JobPage({ id }: { id: number }) {
               ))}
             </div>
             <div className="row" id="draft-actions" ref={setActions}>
+              <span className="checking" role="status">{notice && !editing ? t(notice) : ""}</span>
               {draft && !editing && <button className="button" onClick={() => setEditing(true)}>{t("edit")}</button>}
               {exporter}
             </div>
@@ -126,9 +143,9 @@ export function JobPage({ id }: { id: number }) {
             </div>
           ) : (
             <Workbench key={`${kind}.${draft.version}.${editing}`} id={id} kind={kind} draft={draft} items={items} editing={editing} busy={busy} actions={actions}
-              selected={selected} onSelect={setSelected}
+              selected={selected} onSelect={setSelected} revision={profile.version} onAdd={setAdding}
               onClose={() => setEditing(false)}
-              onSave={(text) => run(api.saveDraft(id, kind, text, draft.version))} />
+              onSave={(text) => run(api.saveDraft(id, kind, text, draft.version)).then((ok) => { if (ok) setNotice("saved"); return ok; })} />
           )}
           {draft && !editing && (
             <div className="draft-foot">
@@ -142,9 +159,13 @@ export function JobPage({ id }: { id: number }) {
         </section>
       </div>
 
+      {adding !== null && (
+        <FactForm profile={profile} quote={adding} onClose={() => setAdding(null)} onSaved={() => { setAdding(null); void page.reload(); }} />
+      )}
+      {popup === "job" && <JobForm detail={detail} onClose={() => setPopup(null)} onSaved={(next) => { setPopup(null); page.setData([next, profile, state]); }} />}
       {popup === "rewrite" && (
         <Dialog title={t("rewrite")} onClose={() => setPopup(null)}>
-          <WriteForm kind={kind} model={state.model} initial={draft ? textLang(draft.text) : detail.language} busy={busy} onWrite={write} />
+          <WriteForm kind={kind} model={state.model} initial={draft ? textLang(draft.text) : detail.language} replace busy={busy} onWrite={write} />
         </Dialog>
       )}
       {popup === "history" && <History id={id} kind={kind} onClose={() => setPopup(null)}
@@ -159,6 +180,7 @@ export function JobPage({ id }: { id: number }) {
                 <VerdictTag verdict={claim.verdict} />
                 <span className="quote">{claim.text}</span>
                 <Reasons claim={claim} />
+                <Icon name="back" />
               </button>
             ))}
           </div>
@@ -172,7 +194,30 @@ export function JobPage({ id }: { id: number }) {
   );
 }
 
-function WriteForm({ kind, model, initial, busy, onWrite }: { kind: Kind; model: string | null; initial: Lang; busy: boolean; onWrite: (lang: Lang, model: boolean) => void }) {
+function JobForm({ detail, onSaved, onClose }: { detail: JobDetail; onSaved: (next: JobDetail) => void; onClose: () => void }) {
+  const { t } = useText();
+  const describe = useErrorText();
+  const { title, org, location: place } = detail.job;
+  const [form, setForm] = useState({ title, org, location: place });
+  const [error, setError] = useState<unknown>(null);
+  const set = (key: keyof typeof form) => (value: string) => setForm({ ...form, [key]: value });
+  return (
+    <Dialog title={t("edit_job")} onClose={onClose}>
+      <form onSubmit={(event) => { event.preventDefault(); api.editJob(detail.id, form).then(onSaved, setError); }}>
+        <Field label={t("title")} value={form.title} onChange={set("title")} autoFocus />
+        <Field label={t("employer")} value={form.org} onChange={set("org")} optional />
+        <Field label={t("location")} value={form.location} onChange={set("location")} optional />
+        {error !== null && <p className="error" role="alert">{describe(error)}</p>}
+        <footer>
+          <button type="button" className="button" onClick={onClose}>{t("cancel")}</button>
+          <button className="button primary">{t("save")}</button>
+        </footer>
+      </form>
+    </Dialog>
+  );
+}
+
+function WriteForm({ kind, model, initial, replace, busy, onWrite }: { replace?: boolean; kind: Kind; model: string | null; initial: Lang; busy: boolean; onWrite: (lang: Lang, model: boolean) => void }) {
   const { t } = useText();
   const [language, setLanguage] = useState(initial);
   return (
@@ -182,7 +227,7 @@ function WriteForm({ kind, model, initial, busy, onWrite }: { kind: Kind; model:
           <button key={value} aria-pressed={language === value} onClick={() => setLanguage(value)} lang={value === "zh" ? "zh-CN" : "en"}>{value === "en" ? "English" : "中文"}</button>
         ))}
       </div>
-      <button className="button primary" disabled={busy} onClick={() => onWrite(language, false)}>{t(kind === "letter" ? "write_letter" : "write_cv")}</button>
+      <button className="button primary" disabled={busy} onClick={() => onWrite(language, false)}>{t(replace ? "replace_draft" : kind === "letter" ? "write_letter" : "write_cv")}</button>
       {kind === "letter" && model && <button className="button" disabled={busy} onClick={() => onWrite(language, true)}>{t("write_model", { model })}</button>}
     </div>
   );
@@ -190,16 +235,21 @@ function WriteForm({ kind, model, initial, busy, onWrite }: { kind: Kind; model:
 
 interface WorkbenchProps {
   id: number; kind: Kind; draft: Draft; items: Items; editing: boolean; busy: boolean; actions: HTMLElement | null;
+  revision: number; onAdd: (quote: string) => void;
   selected: number; onSelect: (index: number) => void; onClose: () => void; onSave: (text: string) => Promise<boolean>;
 }
 
 /** The same sheet for reading and editing, so nothing moves and no evidence disappears. */
-function Workbench({ id, kind, draft, items, editing, busy, actions, selected, onSelect, onClose, onSave }: WorkbenchProps) {
+function Workbench({ id, kind, draft, items, editing, busy, actions, revision, onAdd, selected, onSelect, onClose, onSave }: WorkbenchProps) {
   const { t, m } = useText();
   const stash = useStash(stashKey(id, kind, draft), draft.text);
   const text = editing ? stash.text : draft.text;
-  const [report, setReport] = useState(draft.report);
+  const [checked, setReport] = useState(draft.report);
+  const report = editing ? checked : draft.report;
   const [checking, setChecking] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
+  const describe = useErrorText();
   const [leaving, setLeaving] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const bench = useRef<HTMLDivElement>(null);
@@ -208,11 +258,23 @@ function Workbench({ id, kind, draft, items, editing, busy, actions, selected, o
     if (!editing) return;
     let current = true;
     setChecking(true);
+    const setReportIf = (next: typeof checked) => {
+      if (!current) return;
+      setReport(next);
+      setChecking(false);
+      setFailed(null);
+    };
     const timer = setTimeout(() => {
-      api.check(text, id, kind).then((next) => { if (current) { setReport(next); setChecking(false); } }, () => { if (current) setChecking(false); });
+      api.check(text, id, kind).then(setReportIf, (e: unknown) => {
+        if (!current) return;
+        setChecking(false);
+        setFailed(e);
+        // An old verdict must not vouch for a sentence that has changed since.
+        setReport((old) => ({ ...old, claims: old.claims.filter((c) => c.text === text.slice(c.start, c.end)) }));
+      });
     }, 300);
     return () => { current = false; clearTimeout(timer); };
-  }, [text, id, kind, editing]);
+  }, [text, id, kind, editing, revision, attempt]);
 
   useEffect(() => {
     const mark = editing && bench.current?.querySelector("[data-on]");
@@ -220,6 +282,19 @@ function Workbench({ id, kind, draft, items, editing, busy, actions, selected, o
     const { top, bottom } = mark.getBoundingClientRect();
     if (top < 0 || bottom > innerHeight * 0.6) mark.scrollIntoView({ block: "center" });
   }, [editing]);
+
+  const save = () => void onSave(text).then((ok) => { if (ok) { stash.clear(); onClose(); } });
+  const canSave = !busy && stash.dirty;
+  useEffect(() => {
+    if (!editing) return;
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "s" || !(event.ctrlKey || event.metaKey)) return;
+      event.preventDefault();
+      if (canSave) save();
+    };
+    addEventListener("keydown", shortcut);
+    return () => removeEventListener("keydown", shortcut);
+  });
 
   const change = (next: string) => {
     setReport({ ...report, claims: shiftClaims(report.claims, text, next) });
@@ -241,7 +316,7 @@ function Workbench({ id, kind, draft, items, editing, busy, actions, selected, o
     go(next);
   };
   const claim = report.claims[selected];
-  const proof = claim && <ClaimProof claim={claim} items={items} />;
+  const proof = claim && <ClaimProof claim={claim} items={items} onAdd={onAdd} />;
   const counts: [Verdict, number, string][] = [
     ["blocked", report.blocked, t("blocked_count", { value: report.blocked })],
     ["review", report.review, t("review_count", { value: report.review })],
@@ -250,15 +325,19 @@ function Workbench({ id, kind, draft, items, editing, busy, actions, selected, o
   return (
     <div className="bench" ref={bench}>
       <div className="bench-bar">
-        <div className="counts" role="group" aria-label={checking ? t("checking") : undefined}>
+        <div className="counts" role="group">
           {counts.map(([verdict, count, label]) => count > 0 && (
             <button key={verdict} className={`tag ${verdict}`} onClick={() => step((c) => c.verdict === verdict)}><Icon name={VERDICT_ICON[verdict as "verified"]} />{label}</button>
           ))}
         </div>
+        <span className="checking" role="status">{editing ? (checking ? t("checking") : stash.dirty && failed === null ? t("unsaved") : "") : ""}</span>
+        {editing && failed !== null && !checking && (
+          <span className="error row" role="alert">{describe(failed)}<button className="button" onClick={() => setAttempt(attempt + 1)}>{t("retry")}</button></span>
+        )}
         {editing && actions && createPortal(
           <>
             <button className="button" onClick={() => (stash.dirty ? setLeaving(true) : onClose())}>{t("cancel")}</button>
-            <button className="button primary" disabled={busy || !stash.dirty} onClick={() => void onSave(text).then((ok) => { if (ok) { stash.clear(); onClose(); } })}>{t("save")}</button>
+            <button className="button primary" disabled={!canSave} onClick={save}>{t("save")}</button>
           </>, actions,
         )}
       </div>
@@ -300,31 +379,34 @@ function receipts(facts: string[], items: Items, lang: Lang): ReactNode[] {
   });
 }
 
-function AddEvidence() {
+function AddEvidence({ onClick }: { onClick: () => void }) {
   const { t } = useText();
-  return <a className="add" href="#/evidence"><Icon name="plus" />{t("add_evidence")}</a>;
+  return <button className="add" onClick={onClick}><Icon name="plus" />{t("add_evidence")}</button>;
 }
 
-function ClaimProof({ claim, items }: { claim: Claim; items: Items }) {
+// More evidence cannot settle these.
+const WORDING = new Set(["nothing_to_check", "overclaim", "absolute_wording"]);
+
+function ClaimProof({ claim, items, onAdd }: { claim: Claim; items: Items; onAdd: (quote: string) => void }) {
   const slips = receipts(claim.facts, items, textLang(claim.text));
   return (
     <div className="proof">
       <VerdictTag verdict={claim.verdict} />
       <Reasons claim={claim} />
       {slips}
-      {slips.length === 0 && isOpen(claim) && <AddEvidence />}
+      {slips.length === 0 && isOpen(claim) && !claim.reasons.every((r) => WORDING.has(r.code)) && <AddEvidence onClick={() => onAdd(claim.text)} />}
     </div>
   );
 }
 
-function RequirementProof({ match, items, lang }: { match: Match; items: Items; lang: Lang }) {
+function RequirementProof({ match, items, lang, onAdd }: { match: Match; items: Items; lang: Lang; onAdd: (quote: string) => void }) {
   const { t } = useText();
   const slips = receipts(match.facts, items, lang);
   return (
     <div className="proof requirement-proof">
       {match.missing.length > 0 && <span className="reasons">{t("missing", { value: match.missing.join(", ") })}</span>}
       {slips}
-      {match.status !== "covered" && <AddEvidence />}
+      {match.status !== "covered" && <AddEvidence onClick={() => onAdd(match.requirement.text)} />}
     </div>
   );
 }
@@ -333,7 +415,7 @@ function History({ id, kind, onClose, onRestore }: { id: number; kind: Kind; onC
   const { t, lang } = useText();
   const { data, error, reload } = useLoad(() => api.versions(id, kind), kind);
   const [open, setOpen] = useState<Version | null>(null);
-  const shown = open ?? data?.[0];
+  const shown = open ?? data?.[1] ?? data?.[0];
   return (
     <Dialog title={t("history")} onClose={onClose}>
       {!data || !shown ? <Pending error={error} retry={reload} /> : (

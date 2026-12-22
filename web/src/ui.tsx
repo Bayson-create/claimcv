@@ -12,6 +12,7 @@ const PATHS = {
   sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100",
   moon: "M19 14.500A7.500 7.500 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500Z",
   trash: "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12",
+  pen: "M4 20l1-4.500L16.500 4 20 7.500 8.500 19ZM14 6.500l3.500 3.500",
   link: "M10 14 19 5M13 5h6v6M17 14v5H5V7h5",
 } as const;
 
@@ -57,29 +58,32 @@ export function useDates() {
 }
 
 /** A receipt: the torn edge is used for evidence and for nothing else. `short` leaves out what the page already says. */
-export function Receipt({ item, fact, reference, lang, short }: { item: Item; fact: number; reference: string; lang: Lang; short?: boolean }) {
+export function Receipt({ item, fact, reference, lang, short, onEdit, children }: { onEdit?: () => void; item: Item; fact: number; reference: string; lang: Lang; short?: boolean; children?: ReactNode }) {
   const dates = useDates();
+  const { t } = useText();
   return (
     <article className="receipt" id={short ? reference : undefined}>
       <header>
         {!short && <span>{pick(item.org ?? item.title, lang)}</span>}
-        {short ? <code>{reference}</code> : <a href={`#/evidence/${reference}`}><code>{reference}</code></a>}
+        {short ? <button className="open-fact" onClick={onEdit} aria-label={`${t("edit_fact")} ${reference}`}><code>{reference}</code><Icon name="pen" /></button> : <a href={`#/evidence/${reference}`}><code>{reference}</code></a>}
       </header>
       <p>{pick(item.facts[fact], lang)}</p>
+      {short && item.facts[fact]!.en && item.facts[fact]!.zh && <p className="other">{item.facts[fact]![lang === "zh" ? "en" : "zh"]}</p>}
+      {children}
       {!short && <footer>{[dates(item), item.skills.join(lang === "zh" ? "、" : ", ")].filter(Boolean).map((text) => <span key={text}>{text}</span>)}</footer>}
     </article>
   );
 }
 
 export function useErrorText() {
-  const { m, t } = useText();
+  const { m, t, lang } = useText();
   return useCallback(
     (error: unknown) => {
       if (!(error instanceof ApiError)) return m("errors", "request_invalid");
       const where = error.line ? ` · ${t("line", { value: error.line })}` : "";
-      return `${m("errors", error.code)}${where}${error.detail ? ` · ${error.detail}` : ""}`;
+      return `${m("errors", error.code)}${where}${error.detail && !(lang === "zh" && error.code === "profile_not_yaml") ? ` · ${error.detail}` : ""}`;
     },
-    [m, t],
+    [m, t, lang],
   );
 }
 

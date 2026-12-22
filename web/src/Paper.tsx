@@ -122,13 +122,17 @@ export function Paper({ text, claims, selected, proof, onSelect, onChange, area,
     );
   };
   const editMark = (index: number, body: string) => (
-    <mark className={`claim ${claims[index]!.verdict}`} data-on={index === selected || undefined}>{body}</mark>
+    <mark className={`claim ${claims[index]!.verdict}`} data-on={index === selected || undefined}>
+      {body}{body.length > 0 && <span className="over"><Icon name={VERDICT_ICON[claims[index]!.verdict]} /></span>}
+    </mark>
   );
   const followCaret = () => {
     const at = area?.current?.selectionStart ?? 0;
     const index = claims.findIndex((c) => c.verdict !== "neutral" && c.start <= at && at <= c.end);
     if (index >= 0 && index !== selected) onSelect(index);
   };
+  // A new check can move or create the claim under the caret.
+  useEffect(() => { if (editing && document.activeElement === area?.current) followCaret(); }, [claims]); // eslint-disable-line
 
   return (
     <div className="desk">

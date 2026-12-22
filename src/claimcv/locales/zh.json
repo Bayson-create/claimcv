@@ -18,7 +18,8 @@
     "absolute_wording": "「{value}」说得比证据更满",
     "nothing_to_check": "这句话没有可核对的内容",
     "loosely_supported": "证据只支持其中一部分",
-    "not_in_posting": "招聘信息里没有 {value}"
+    "not_in_posting": "招聘信息里没有 {value}",
+    "languages_disagree": "证据的中英文数字不一致：{value}"
   },
   "notes": {
     "placeholder_left": "还有没填的占位：{value}",
@@ -59,7 +60,9 @@
     "length_required": "请求不正确",
     "host_not_allowed": "不允许从这个地址访问",
     "origin_not_allowed": "不允许从这个地址访问",
-    "offline": "ClaimCV 没有运行"
+    "offline": "ClaimCV 没有运行",
+    "fact_empty": "请先写下事实",
+    "fact_not_placed": "这条事实只能在源文件里改"
   },
   "decision": {
     "pursue": "值得申请",
@@ -158,7 +161,7 @@
     "discard_question": "放弃修改？",
     "discard": "放弃",
     "keep_editing": "继续编辑",
-    "delete_board_question": "移除 {value}？",
+    "delete_board_question": "删除 {value}？",
     "writing": "正在写",
     "add_evidence": "添加证据",
     "insert_example": "插入示例",
@@ -167,7 +170,16 @@
     "previous": "上一句",
     "export_question": "还有 {value} 句没有解决",
     "checking": "核对中",
-    "draft_language": "文稿语言"
+    "draft_language": "文稿语言",
+    "belongs_to": "所属经历",
+    "replace_draft": "替换现稿",
+    "disagree": "中英文数字不一致",
+    "in_english": "英文",
+    "in_chinese": "中文",
+    "exported": "已导出",
+    "edit_job": "编辑职位",
+    "edit_fact": "编辑事实",
+    "source": "源文件"
   },
   "cli": {
     "summary": "拦下 {blocked} 句，需复核 {review} 句，已核实 {verified} 句",

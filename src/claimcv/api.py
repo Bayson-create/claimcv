@@ -6,7 +6,7 @@ from collections.abc import Awaitable, Callable
 from importlib.resources import files
 from pathlib import Path
 from typing import Annotated, Any, Literal
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from fastapi import FastAPI, Query, Request
 from fastapi.encoders import jsonable_encoder
@@ -42,6 +42,14 @@ class ProfileIn(Body):
     base_version: int = Field(ge=0)
 
 
+class FactIn(Body):
+    item: str = Field(max_length=40)
+    position: int | None = Field(None, ge=1)  # absent for a new fact
+    en: str = Field("", max_length=2000)
+    zh: str = Field("", max_length=2000)
+    base_version: int = Field(ge=0)
+
+
 class ResumeIn(Body):
     resume: str
 
@@ -56,6 +64,12 @@ class JobIn(Body):
 
 class StatusIn(Body):
     status: str
+
+
+class JobEdit(Body):
+    title: str = Field(max_length=300)
+    org: str = Field("", max_length=200)
+    location: str = Field("", max_length=200)
 
 
 class CheckIn(Body):
@@ -157,6 +171,11 @@ def create_app(service: Service) -> FastAPI:
     def save_profile(body: ProfileIn) -> Any:
         return jsonable_encoder(service.save_profile(body.source, body.base_version))
 
+    @app.put("/api/profile/facts")
+    def set_fact(body: FactIn) -> Any:
+        saved = service.set_fact(body.item, body.position, body.en, body.zh, body.base_version)
+        return jsonable_encoder(saved)
+
     @app.post("/api/profile/import")
     def import_resume(body: ResumeIn) -> dict[str, str]:
         """Converts only. Nothing is stored until the person saves it."""
@@ -180,6 +199,11 @@ def create_app(service: Service) -> FastAPI:
             service.store.set_status(job_id, body.status)
         except ValueError as error:
             raise ServiceError("request_invalid", 422) from error
+        return jsonable_encoder(service.job(job_id))
+
+    @app.put("/api/jobs/{job_id}")
+    def edit_job(job_id: int, body: JobEdit) -> Any:
+        service.edit_job(job_id, body.title, body.org, body.location)
         return jsonable_encoder(service.job(job_id))
 
     @app.delete("/api/jobs/{job_id}", status_code=204)
@@ -213,7 +237,8 @@ def create_app(service: Service) -> FastAPI:
         acknowledge: bool = False,
     ) -> Response:
         content = service.export(job_id, kind, fmt, acknowledge)
-        disposition = f'attachment; filename="{kind}-{job_id}.{fmt}"'
+        name = quote(service.file_name(job_id, kind, fmt))
+        disposition = f"attachment; filename=\"{kind}-{job_id}.{fmt}\"; filename*=UTF-8''{name}"
         return Response(content, media_type=MEDIA[fmt], headers={"Content-Disposition": disposition})
 
     @app.get("/api/sources")

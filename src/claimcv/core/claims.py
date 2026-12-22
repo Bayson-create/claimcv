@@ -485,7 +485,7 @@ def _check_numbers(
         for fact in context.index.facts.values()
         for n in (*fact.numbers, *derived(fact.en), *derived(fact.zh))
     ]
-    homes: list[set[str]] = []
+    homes: list[tuple[str, set[str]]] = []
     for quantity in quantities:
         if quantity.dim == "month":
             if quantity.text not in context.corpus:
@@ -499,7 +499,9 @@ def _check_numbers(
         if not matches:
             finding.add(Verdict.blocked, "number_without_evidence", quantity.text)
             continue
-        homes.append({fact.item for fact, _ in matches})
+        if all(any(n.text == text for text in fact.disagrees) for fact, n in matches):
+            finding.add(Verdict.review, "languages_disagree", quantity.text)
+        homes.append((quantity.text, {fact.item for fact, _ in matches}))
         if cited and not any(fact in cited for fact, _ in matches):
             finding.add(Verdict.review, "not_in_cited_fact", quantity.text)
         if quantity.bounded and not any(n.bounded for _, n in matches):
@@ -515,8 +517,12 @@ def _check_numbers(
                     finding.add(Verdict.review, "number_counts_something_else", quantity.text)
         if quantity.dim == "%" and _flips(clause, [fact.text for fact, _ in matches]):
             finding.add(Verdict.blocked, "direction_reversed", quantity.text)
-    if len(homes) > 1 and not set.intersection(*homes):
-        finding.add(Verdict.review, "mixed_sources")
+    if len(homes) > 1 and not set.intersection(*(items for _, items in homes)):
+        origins = [
+            f"{text}: {pick_name(next(s for s in context.index.scopes.values() if s.item.id in items))}"
+            for text, items in homes
+        ]
+        finding.add(Verdict.review, "mixed_sources", " / ".join(origins))
 
 
 _UP = re.compile(r"\b(?:increas|rais|grew|grow|improv|boost|gain|higher|more)\w*|提高|提升|增长|增加", re.I)

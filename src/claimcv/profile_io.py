@@ -9,7 +9,7 @@ from typing import Any
 import yaml
 from pydantic import ValidationError
 
-from .core.models import Profile
+from .core.models import Profile, Text
 
 MAX_PROFILE = 400_000
 
@@ -55,9 +55,79 @@ def parse_profile(source: str) -> Profile:
     try:
         return Profile.model_validate(data)
     except ValidationError as error:
-        first = error.errors()[0]
-        where = ".".join(str(part) for part in first["loc"])
-        raise ProfileError("profile_invalid", f"{where}: {first['msg']}") from error
+        place = error.errors()[0]["loc"]
+        node = _find(yaml.compose(source, Loader=_Loader), place)
+        value = f": {node.value}" if isinstance(node, yaml.ScalarNode) else ""
+        where = ".".join(str(part) for part in place)
+        raise ProfileError("profile_invalid", f"{where}{value}"[:120], node.start_mark.line + 1) from error
+
+
+def _child(node: yaml.Node, key: str) -> yaml.Node | None:
+    if isinstance(node, yaml.MappingNode):
+        return next((value for name, value in node.value if name.value == key), None)
+    return None
+
+
+def _find(node: Any, place: tuple[int | str, ...]) -> Any:
+    """The node at `place`, or the closest one around it when the field is missing."""
+    for part in place:
+        if isinstance(node, yaml.SequenceNode) and isinstance(part, int):
+            node = node.value[part]
+        else:
+            node = _child(node, str(part)) or node
+    return node
+
+
+def _last_line(node: yaml.Node) -> int:
+    if isinstance(node, yaml.CollectionNode) and not node.flow_style and node.value:
+        last = node.value[-1]
+        return _last_line(last[1] if isinstance(last, tuple) else last)
+    end = node.end_mark
+    return int(end.line - 1 if end.column == 0 and end.line > node.start_mark.line else end.line)
+
+
+def set_fact(source: str, item_id: str, position: int | None, fact: Text) -> str:
+    """Replace fact number `position`, or add one, and leave the rest of the file, comments included, alone."""
+    before = parse_profile(source)
+    where = next((i for i, item in enumerate(before.items) if item.id == item_id), None)
+    if where is None or not (position is None or 1 <= position <= len(before.items[where].facts)):
+        raise ProfileError("fact_not_placed")
+    item = _find(yaml.compose(source, Loader=_Loader), ("items", where))
+    facts = _child(item, "facts")
+    old = facts.value[position - 1] if position and isinstance(facts, yaml.SequenceNode) else None
+    pairs = [f"{lang}: {json.dumps(text, ensure_ascii=False)}" for lang, text in fact if text]
+    short = pairs[0][4:] if len(pairs) == 1 else f"{{{', '.join(pairs)}}}"
+    if isinstance(old, yaml.ScalarNode) and old.style not in {"|", ">"}:
+        after = source[: old.start_mark.index] + short + source[old.end_mark.index :]
+    elif isinstance(facts, yaml.SequenceNode) and facts.flow_style:
+        start = old.start_mark.index if old else facts.end_mark.index - 1
+        end = old.end_mark.index if old else start
+        after = f"{source[:start]}{', ' if facts.value and not old else ''}{short}{source[end:]}"
+    else:
+        lines = source.split("\n")
+        known = isinstance(facts, yaml.SequenceNode)
+        indent = " " * (facts.start_mark.column if known and facts else item.start_mark.column + 2)
+        new = [f"{indent}{'  ' if row else '- '}{pair}" for row, pair in enumerate(pairs)]
+        if len(pairs) == 1:
+            new = [f"{indent}- {short}"]
+        if not known:
+            new.insert(0, f"{' ' * item.start_mark.column}facts:")
+        end = _last_line(old or (facts if known and facts else item)) + 1
+        lines[old.start_mark.line if old else end : end] = new
+        after = "\n".join(lines)
+    expected = before.model_copy(deep=True)
+    rows = expected.items[where].facts
+    if position:
+        rows[position - 1] = fact
+    else:
+        rows.append(fact)
+    try:
+        exact = parse_profile(after) == expected
+    except ProfileError:
+        exact = False
+    if not exact:
+        raise ProfileError("fact_not_placed")
+    return after
 
 
 def _slug(text: str, taken: set[str]) -> str:

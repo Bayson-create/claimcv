@@ -30,7 +30,7 @@ export interface Item {
   facts: Text[]; skills: string[];
 }
 export interface Profile {
-  version: number; source: string; years: number; facts: number;
+  version: number; source: string; years: number; facts: number; disagree: string[];
   profile: { name: string; email: string; location: string; items: Item[] };
 }
 export interface Source { id: number; provider: string; board: string; org: string; scanned_at: string | null }
@@ -78,6 +78,8 @@ export const api = {
     `/api/jobs/${id}/${kind}/export?format=${format}${acknowledge ? "&acknowledge=true" : ""}`,
   profile: () => call<Profile>("GET", "/profile"),
   saveProfile: (source: string, base_version: number) => call<Profile>("PUT", "/profile", { source, base_version }),
+  setFact: (body: { item: string; position?: number; en: string; zh: string; base_version: number }) => call<Profile>("PUT", "/profile/facts", body),
+  editJob: (id: number, body: { title: string; org: string; location: string }) => call<JobDetail>("PUT", `/jobs/${id}`, body),
   importResume: (resume: string) => call<{ source: string }>("POST", "/profile/import", { resume }),
   sources: () => call<Source[]>("GET", "/sources"),
   addSource: (board: string, org: string) => call<{ id: number }>("POST", "/sources", { board, org }),

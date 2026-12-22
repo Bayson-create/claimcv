@@ -14,7 +14,9 @@ from fastapi.testclient import TestClient
 from claimcv import cli, profile_io, sources
 from claimcv.api import create_app
 from claimcv.config import ModelSettings, model_from_env
+from claimcv.core.models import Text
 from claimcv.llm import MAX_ROUNDS, ModelError, Writer
+from claimcv.profile_io import ProfileError, parse_profile, set_fact
 from claimcv.service import Service, ServiceError
 from claimcv.store import ConflictError, Store
 
@@ -495,3 +497,135 @@ def test_serve(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.C
     assert started[0]["host"] == "127.0.0.1"
     assert "http://localhost:8756/" in capsys.readouterr().out
     assert (tmp_path / "demo.db").exists() and not (tmp_path / "claimcv.db").exists()
+
+
+LAYOUTS = {
+    "block": """\
+name: A
+items:
+  - id: acme # my first job
+    title: Engineer
+    facts:
+      - Built a queue. # true
+
+  # later
+  - id: other
+    title: Lead
+""",
+    "same indent": """\
+name: A
+items:
+- id: acme
+  title: Engineer
+  facts:
+  - en: Built a queue.
+    zh: 做了一个队列。
+  skills: [Go]
+""",
+    "folded": """\
+name: A
+items:
+  - id: acme
+    title: Engineer
+    facts:
+      - >
+        Built a
+        queue.
+""",
+    "flow": """\
+name: A
+items:
+  - id: acme
+    title: Engineer
+    facts: ["Built a queue."]
+    skills: [Go]
+""",
+    "missing": """\
+name: A
+items:
+  - id: acme
+    title: Engineer
+    org: Acme""",
+}
+
+
+NEW = Text(en='Cut "errors": 31% # not a comment', zh="错误减少 31%")
+
+
+@pytest.mark.parametrize("layout", LAYOUTS)
+@pytest.mark.parametrize("fact", [NEW, Text(en="Short.")])
+def test_one_fact_is_added_without_touching_the_rest_of_the_file(layout: str, fact: Text) -> None:
+    source = LAYOUTS[layout]
+    after = set_fact(source, "acme", None, fact)
+    assert parse_profile(after).items[0].facts[-1] == fact
+    kept = iter(after.splitlines())
+    if layout != "flow":
+        assert all(line in kept for line in source.splitlines())
+
+
+@pytest.mark.parametrize("layout", [name for name in LAYOUTS if name != "missing"])
+@pytest.mark.parametrize("fact", [NEW, Text(zh="短")])
+def test_one_fact_is_replaced(layout: str, fact: Text) -> None:
+    after = set_fact(LAYOUTS[layout], "acme", 1, fact)
+    assert parse_profile(after).items[0].facts == [fact]
+    assert ("# later" in after) == ("# later" in LAYOUTS[layout])
+    assert ("# true" in after) == ("# true" in LAYOUTS[layout])
+
+
+@pytest.mark.parametrize(
+    ("source", "item", "position"),
+    [
+        (LAYOUTS["block"], "nobody", None),
+        (LAYOUTS["block"], "acme", 2),
+        ("name: A\nitems: [{id: acme, title: Engineer}]\n", "acme", None),
+    ],
+)
+def test_a_fact_that_cannot_be_placed_is_refused(source: str, item: str, position: int | None) -> None:
+    with pytest.raises(ProfileError, match="fact_not_placed"):
+        set_fact(source, item, position, NEW)
+
+
+def test_adding_a_fact_settles_the_sentence(client: TestClient) -> None:
+    profile = client.get("/api/profile").json()
+    assert profile["disagree"] == []
+    item = profile["profile"]["items"][0]["id"]
+    text = "I cut parser crashes by 37%."
+    assert client.post("/api/check", json={"text": text}).json()["blocked"] == 1
+    body = {"item": item, "en": "Cut parser crashes by 37%.", "base_version": profile["version"]}
+    assert client.put("/api/profile/facts", json={**body, "en": " "}).json()["code"] == "fact_empty"
+    saved = client.put("/api/profile/facts", json=body).json()
+    assert client.post("/api/check", json={"text": text}).json()["verified"] == 1
+    assert client.put("/api/profile/facts", json=body).status_code == 409
+    # Only the English version is corrected later: the old figure must not stay verified.
+    position = len(saved["profile"]["items"][0]["facts"])
+    stale = {**body, "position": position, "en": "Cut parser crashes by 35%.", "zh": "解析器崩溃减少 37%。"}
+    after = client.put("/api/profile/facts", json={**stale, "base_version": saved["version"]}).json()
+    assert after["disagree"] == [f"{item}.{position}"]
+    report = client.post("/api/check", json={"text": text}).json()
+    assert report["claims"][0]["reasons"][0]["code"] == "languages_disagree"
+
+
+def test_job_details_are_read_from_the_posting_and_can_be_corrected(client: TestClient) -> None:
+    for posting, title, org, place in (
+        (
+            "Platform Engineer at Fjord Labs, Oslo\nRequirements\n- Go",
+            "Platform Engineer",
+            "Fjord Labs",
+            "Oslo",
+        ),
+        ("青禾科技招聘：后端工程师\n工作地点：杭州\n任职要求\n- 熟悉 Go", "后端工程师", "青禾科技", "杭州"),
+        ("Engineering at scale\nWe build things.", "Engineering at scale", "", ""),
+    ):
+        job_id = client.post("/api/jobs", json={"text": posting}).json()["id"]
+        job = client.get(f"/api/jobs/{job_id}").json()["job"]
+        assert (job["title"], job["org"], job["location"]) == (title, org, place)
+    fixed = client.put(f"/api/jobs/{job_id}", json={"title": "Engineer", "org": "Bolt"}).json()
+    assert (fixed["job"]["title"], fixed["job"]["org"]) == ("Engineer", "Bolt")
+    assert client.put(f"/api/jobs/{job_id}", json={"title": " "}).status_code == 422
+
+
+def test_an_invalid_field_is_shown_with_its_line() -> None:
+    source = "name: A\nitems:\n  - id: acme\n    title: Engineer\n    start: March\n"
+    with pytest.raises(ProfileError) as caught:
+        parse_profile(source)
+    assert (caught.value.line, caught.value.detail) == (5, "items.0.start: March")

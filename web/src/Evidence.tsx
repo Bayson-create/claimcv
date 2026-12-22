@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { api, type Profile } from "./api";
+import { api, ApiError, type Profile } from "./api";
+import { FactForm } from "./FactForm";
 import { useText } from "./i18n";
-import { Confirm, Pending, Receipt, hasStash, pick, useDates, useErrorText, useLoad, useStash } from "./ui";
+import { Confirm, Icon, Pending, Receipt, hasStash, pick, useDates, useErrorText, useLoad, useStash } from "./ui";
 
 const EXAMPLE = `name: Your Name
 email: you@example.com
@@ -23,6 +24,8 @@ export function Evidence({ focus }: { focus?: string }) {
   const dates = useDates();
   const { data, setData, error, reload } = useLoad(api.profile, "profile");
   const [source, setSource] = useState(() => hasStash("evidence"));
+  const [form, setForm] = useState<{ item: string; position?: number } | null>(null);
+  const [saved, setSaved] = useState(false);
   useEffect(() => {
     const slip = focus && data ? document.getElementById(focus) : null;
     slip?.scrollIntoView({ block: "center" });
@@ -40,9 +43,9 @@ export function Evidence({ focus }: { focus?: string }) {
             <p className="summary">{[profile.name, t("years", { value: data.years }), t("facts", { value: data.facts })].filter(Boolean).map((part) => <span key={part}>{part}</span>)}</p>
           )}
         </div>
-        {data.version > 0 && !editing && <button className="button" onClick={() => setSource(true)}>{t("edit")}</button>}
+        {data.version > 0 && !editing && <div className="row"><span className="checking" role="status">{saved ? t("saved") : ""}</span><button className="button" onClick={() => setSource(true)}>{t("source")}</button></div>}
       </div>
-      {editing ? <Source data={data} onClose={() => setSource(false)} onSaved={(saved) => { setData(saved); setSource(false); }} /> : profile.items.map((item) => (
+      {editing ? <Source data={data} onClose={() => setSource(false)} onSaved={(next) => { setData(next); setSource(false); setSaved(true); }} /> : profile.items.map((item) => (
         <section key={item.id} className="item">
           <div className="item-head">
             <h2>{pick(item.title, lang)}</h2>
@@ -50,10 +53,14 @@ export function Evidence({ focus }: { focus?: string }) {
             {item.skills.length > 0 && <p className="skills">{item.skills.join(lang === "zh" ? "、" : ", ")}</p>}
           </div>
           <div className="receipts">
-            {item.facts.map((_, i) => <Receipt key={i} item={item} fact={i} reference={`${item.id}.${i + 1}`} lang={lang} short />)}
+            {item.facts.map((_, i) => <Receipt key={i} item={item} fact={i} reference={`${item.id}.${i + 1}`} lang={lang} short onEdit={() => setForm({ item: item.id, position: i + 1 })}>
+              {data.disagree.includes(`${item.id}.${i + 1}`) && <span className="tag review"><Icon name="question" />{t("disagree")}</span>}
+            </Receipt>)}
+            <button className="add" onClick={() => setForm({ item: item.id })}><Icon name="plus" />{t("add_evidence")}</button>
           </div>
         </section>
       ))}
+      {form && <FactForm profile={data} {...form} onClose={() => setForm(null)} onSaved={(next) => { setData(next); setForm(null); setSaved(true); }} />}
     </div>
   );
 }
@@ -65,6 +72,16 @@ function Source({ data, onSaved, onClose }: { data: Profile; onSaved: (profile: 
   const [error, setError] = useState<unknown>(null);
   const [leaving, setLeaving] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const line = error instanceof ApiError ? error.line : null;
+    if (!line || !area.current) return;
+    const lines = stash.text.split("\n");
+    const start = lines.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
+    area.current.focus();
+    area.current.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0));
+    area.current.scrollTop = Math.max(0, (line - 4) * parseFloat(getComputedStyle(area.current).lineHeight));
+  }, [error]); // eslint-disable-line
   const save = () => api.saveProfile(stash.text, data.version).then((saved) => { stash.clear(); onSaved(saved); }, setError);
   const load = async (picked: File | undefined) => {
     if (picked) await api.importResume(await picked.text()).then((result) => { setError(null); stash.change(result.source); }, setError);
@@ -79,7 +96,7 @@ function Source({ data, onSaved, onClose }: { data: Profile; onSaved: (profile: 
           <input ref={file} type="file" accept=".json,application/json" hidden onChange={(event) => void load(event.target.files?.[0])} />
         </div>
       )}
-      <textarea aria-label={t("evidence")} spellCheck={false} value={stash.text} onChange={(event) => stash.change(event.target.value)} />
+      <textarea ref={area} aria-label={t("evidence")} spellCheck={false} value={stash.text} onChange={(event) => stash.change(event.target.value)} />
       <footer>
         <span role="status">{error !== null ? <span className="error">{describe(error)}</span> : stash.dirty ? t("unsaved") : ""}</span>
         <div className="row">

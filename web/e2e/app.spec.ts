@@ -15,7 +15,7 @@ test("a blocked claim leads to its receipt and stops the export", async ({ page 
 
 test("fixing a sentence updates the verdict while typing and saves a version", async ({ page }) => {
   await page.goto("/#/jobs/3");
-  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.locator(".mirror mark.blocked")).toHaveCount(2);
   const letter = page.getByRole("textbox", { name: "Letter" });
   await letter.fill("Dear Norrland Grid team,\n\nI reduced PostgreSQL storage cost by 38%.");
@@ -23,7 +23,7 @@ test("fixing a sentence updates the verdict while typing and saves a version", a
   await page.getByRole("button", { name: "Save" }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export", exact: true }).click();
-  expect((await download).suggestedFilename()).toBe("letter-3.docx");
+  expect((await download).suggestedFilename()).toBe("Norrland-Grid-Senior-Backend-Engineer-letter.docx");
   await page.getByRole("button", { name: "Versions" }).click();
   await expect(page.getByText("Version 1")).toBeVisible();
 });
@@ -60,7 +60,7 @@ test("language and theme are remembered", async ({ page }) => {
 
 test("an invalid evidence file names the line and keeps the text", async ({ page }) => {
   await page.goto("/#/evidence");
-  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Source" }).click();
   await page.getByRole("textbox").fill("name: A\nitems: [");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toContainText("Line");
@@ -70,7 +70,7 @@ test("an invalid evidence file names the line and keeps the text", async ({ page
 test("unsaved text survives leaving the page and is only discarded on request", async ({ page }) => {
   await page.goto("/#/jobs/1");
   await page.getByRole("button", { name: "Build CV" }).or(page.getByRole("button", { name: "Write letter" })).first().click();
-  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   const letter = page.getByRole("textbox", { name: "Letter" });
   await letter.fill("Dear team,\n\nHalf a thought");
   await page.getByRole("link", { name: "All jobs" }).click();
@@ -80,4 +80,58 @@ test("unsaved text survives leaving the page and is only discarded on request", 
   await page.getByRole("button", { name: "Discard" }).click();
   await page.reload();
   await expect(page.locator(".paper")).not.toContainText("Half a thought");
+});
+
+test("a missing fact is added next to the sentence that needs it", async ({ page }) => {
+  await page.goto("/#/jobs/3");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const letter = page.getByRole("textbox", { name: "Letter" });
+  await letter.fill("I cut parser crashes by 37%.");
+  await page.getByRole("button", { name: "Add evidence" }).click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "In English" }).fill("Cut parser crashes by 37%.");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".counts")).toHaveText("1 verified");
+  await expect(letter).toHaveValue("I cut parser crashes by 37%.");
+});
+
+test("a failed check does not keep an old verdict", async ({ page }) => {
+  await page.goto("/#/jobs/3");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.waitForResponse("**/api/check");
+  await page.route("**/api/check", (route) => route.abort());
+  const letter = page.getByRole("textbox", { name: "Letter" });
+  await letter.fill((await letter.inputValue()).replace("38%", "99%"));
+  await expect(page.locator(".bench-bar .error")).toBeVisible();
+  await expect(page.locator(".mirror mark.verified", { hasText: "99%" })).toHaveCount(0);
+  await page.unroute("**/api/check");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator(".mirror mark.blocked", { hasText: "99%" })).toHaveCount(1);
+});
+
+test("the reason stays in view while editing on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/#/jobs/3");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("textbox", { name: "Letter" }).fill(`${"I built CI/CD platforms.\n\n".repeat(12)}I cut cost by 45%.`);
+  await expect(page.locator(".dock")).toBeInViewport();
+  await expect(page.locator(".dock")).toContainText("45% is not in your evidence");
+  await expect(page.getByRole("button", { name: "Save" })).toBeInViewport();
+});
+
+test("one fact is corrected on its own card, and a stale translation is pointed out", async ({ page }) => {
+  await page.goto("/#/evidence");
+  const card = page.locator(".receipt", { hasText: "38%" }).first();
+  await card.getByRole("button", { name: /Edit fact/ }).click();
+  const english = page.getByRole("dialog").getByRole("textbox", { name: "In English" });
+  await english.fill((await english.inputValue()).replace("38%", "36%"));
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".receipt", { hasText: "36%" })).toContainText("The figures differ between the two languages");
+});
+
+test("the name and employer of a job can be corrected", async ({ page }) => {
+  await page.goto("/#/jobs/1");
+  await page.getByRole("button", { name: "Edit job" }).click();
+  await page.getByLabel("Employer").fill("Renamed Ltd");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".summary")).toContainText("Renamed Ltd");
 });

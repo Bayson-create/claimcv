@@ -18,7 +18,8 @@
     "absolute_wording": "“{value}” claims more than your evidence",
     "nothing_to_check": "Nothing here can be checked",
     "loosely_supported": "Your evidence only partly says this",
-    "not_in_posting": "{value} is not in the posting"
+    "not_in_posting": "{value} is not in the posting",
+    "languages_disagree": "Your English and Chinese evidence give different figures: {value}"
   },
   "notes": {
     "placeholder_left": "A placeholder is left: {value}",
@@ -59,7 +60,9 @@
     "length_required": "The request is not valid",
     "host_not_allowed": "This address is not allowed",
     "origin_not_allowed": "This address is not allowed",
-    "offline": "ClaimCV is not running"
+    "offline": "ClaimCV is not running",
+    "fact_empty": "Write the fact first",
+    "fact_not_placed": "This fact has to be edited in the source"
   },
   "decision": {
     "pursue": "Worth applying",
@@ -167,7 +170,16 @@
     "previous": "Previous",
     "export_question": "{value} sentences are not settled",
     "checking": "Checking",
-    "draft_language": "Language of the text"
+    "draft_language": "Language of the text",
+    "belongs_to": "Where",
+    "replace_draft": "Replace this draft",
+    "disagree": "The figures differ between the two languages",
+    "in_english": "In English",
+    "in_chinese": "In Chinese",
+    "exported": "Exported",
+    "edit_job": "Edit job",
+    "edit_fact": "Edit fact",
+    "source": "Source"
   },
   "cli": {
     "summary": "{blocked} blocked, {review} to review, {verified} verified",
