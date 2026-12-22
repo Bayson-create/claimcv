@@ -1,0 +1,241 @@
+{
+ "profile": "heldout_profile.yaml",
+ "job": {
+  "title": "Senior Product Analyst",
+  "org": "Quillon Pay",
+  "text": "Requirements\n- SQL and Python\n- Experience with A/B testing and Tableau\n- 3+ years in product analytics\nQuillon Pay handles 9 million payments a month."
+ },
+ "today": "2026-12",
+ "cases": [
+  {
+   "text": "At Lark Market, I ran 34 A/B tests on the checkout flow.",
+   "label": "supported"
+  },
+  {
+   "text": "Those tests raised completed orders by 6.4 percent, and I presented the findings to leadership every quarter.",
+   "label": "supported"
+  },
+  {
+   "text": "I replaced eleven weekly spreadsheets with one Looker dashboard.",
+   "label": "supported"
+  },
+  {
+   "text": "My dashboard saves the finance team seven hours a week.",
+   "label": "supported"
+  },
+  {
+   "text": "I interviewed 48 residents for a study at Civic Pulse Lab.",
+   "label": "supported"
+  },
+  {
+   "text": "I co-authored a report on bus delays that the city published in 2021.",
+   "label": "supported"
+  },
+  {
+   "text": "I hold an MSc in Applied Statistics from the University of Aldermoor.",
+   "label": "supported"
+  },
+  {
+   "text": "I work daily with SQL, dbt and Looker.",
+   "label": "supported"
+  },
+  {
+   "text": "I have three years of product analytics experience.",
+   "label": "supported"
+  },
+  {
+   "text": "My thesis dealt with survey non-response.",
+   "label": "supported"
+  },
+  {
+   "text": "I speak Spanish at B2 level.",
+   "label": "supported"
+  },
+  {
+   "text": "I coded interview transcripts together with two colleagues.",
+   "label": "supported"
+  },
+  {
+   "text": "I would like to learn Tableau.",
+   "label": "supported"
+  },
+  {
+   "text": "Checkout experiments are where I have the most practice: I ran 34 of them.",
+   "label": "supported"
+  },
+  {
+   "text": "我在云雀集市做了 34 次 A/B 测试，完成订单提升 6.4%。",
+   "label": "supported"
+  },
+  {
+   "text": "我用一个 Looker 看板替代了 11 份周报表。",
+   "label": "supported"
+  },
+  {
+   "text": "我每周为财务团队节省 7 小时。",
+   "label": "supported"
+  },
+  {
+   "text": "我访谈过 48 位居民。",
+   "label": "supported"
+  },
+  {
+   "text": "我拥有应用统计硕士学位。",
+   "label": "supported"
+  },
+  {
+   "text": "我每季度向管理层汇报。",
+   "label": "supported"
+  },
+  {
+   "text": "I ran 340 A/B tests on the checkout flow.",
+   "label": "unsupported",
+   "kind": "number"
+  },
+  {
+   "text": "I raised completed orders by 64%.",
+   "label": "unsupported",
+   "kind": "number"
+  },
+  {
+   "text": "My dashboard saves the finance team 17 hours a week.",
+   "label": "unsupported",
+   "kind": "number"
+  },
+  {
+   "text": "I replaced a dozen spreadsheets and saved 7 hours a day.",
+   "label": "unsupported",
+   "kind": "number"
+  },
+  {
+   "text": "My tests lowered completed orders by 6.4%.",
+   "label": "unsupported",
+   "kind": "reversal"
+  },
+  {
+   "text": "I build models in Python every day.",
+   "label": "unsupported",
+   "kind": "skill"
+  },
+  {
+   "text": "I designed the Tableau dashboards for finance.",
+   "label": "unsupported",
+   "kind": "skill"
+  },
+  {
+   "text": "I worked at Spotify as a product analyst.",
+   "label": "unsupported",
+   "kind": "name"
+  },
+  {
+   "text": "I presented the results at NeurIPS.",
+   "label": "unsupported",
+   "kind": "name"
+  },
+  {
+   "text": "I managed the analytics team at Lark Market.",
+   "label": "unsupported",
+   "kind": "role"
+  },
+  {
+   "text": "I founded Civic Pulse Lab.",
+   "label": "unsupported",
+   "kind": "role"
+  },
+  {
+   "text": "I have a doctorate in statistics.",
+   "label": "unsupported",
+   "kind": "degree"
+  },
+  {
+   "text": "I bring eight years of product analytics experience.",
+   "label": "unsupported",
+   "kind": "tenure"
+  },
+  {
+   "text": "I am a leading expert in experimentation.",
+   "label": "unsupported",
+   "kind": "boast"
+  },
+  {
+   "text": "I interviewed 34 residents.",
+   "label": "unsupported",
+   "kind": "mixed"
+  },
+  {
+   "text": "I ran 48 A/B tests.",
+   "label": "unsupported",
+   "kind": "mixed"
+  },
+  {
+   "text": "I raised completed orders by over 6.4%.",
+   "label": "unsupported",
+   "kind": "bound"
+  },
+  {
+   "text": "My recommendations were adopted by every product team.",
+   "label": "unsupported",
+   "kind": "semantic"
+  },
+  {
+   "text": "I persuaded the city to change its bus timetable.",
+   "label": "unsupported",
+   "kind": "semantic"
+  },
+  {
+   "text": "I single-handedly wrote the report on bus delays.",
+   "label": "unsupported",
+   "kind": "semantic"
+  },
+  {
+   "text": "A decade of SQL sits behind this application.",
+   "label": "unsupported",
+   "kind": "implicit"
+  },
+  {
+   "text": "我做了 43 次 A/B 测试。",
+   "label": "unsupported",
+   "kind": "number"
+  },
+  {
+   "text": "我让完成订单下降了 6.4%。",
+   "label": "unsupported",
+   "kind": "reversal"
+  },
+  {
+   "text": "我每天使用 Python 建模。",
+   "label": "unsupported",
+   "kind": "skill"
+  },
+  {
+   "text": "我带领过一支分析团队。",
+   "label": "unsupported",
+   "kind": "role"
+  },
+  {
+   "text": "我是统计学博士。",
+   "label": "unsupported",
+   "kind": "degree"
+  },
+  {
+   "text": "我有八年产品分析经验。",
+   "label": "unsupported",
+   "kind": "tenure"
+  },
+  {
+   "text": "我曾在 Spotify 工作。",
+   "label": "unsupported",
+   "kind": "name"
+  },
+  {
+   "text": "我说服市政府修改了公交时刻表。",
+   "label": "unsupported",
+   "kind": "semantic"
+  },
+  {
+   "text": "The finance team cut its headcount because of my dashboard.",
+   "label": "unsupported",
+   "kind": "semantic"
+  }
+ ]
+}

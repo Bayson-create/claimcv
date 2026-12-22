@@ -1,0 +1,42 @@
+# Fictional person, used only for the held-out split.
+name: Tomas Lindqvist-Oyelaran
+location: Porto, Portugal
+languages:
+  - { name: English, level: C2 }
+  - { name: Spanish, level: B2 }
+items:
+  - id: larkmarket
+    kind: work
+    title: { en: Product Analyst, zh: 产品分析师 }
+    org: { en: Lark Market, zh: 云雀集市 }
+    start: 2021-05
+    end: 2024-04
+    skills: [SQL, dbt, Looker]
+    facts:
+      - en: Ran 34 A/B tests on checkout and raised completed orders by 6.4%.
+        zh: 在结账流程上做了 34 次 A/B 测试，完成订单提升 6.4%。
+      - en: Replaced 11 weekly spreadsheets with one Looker dashboard, saving the finance team 7 hours a week.
+        zh: 用一个 Looker 看板替代 11 份周报表，每周为财务团队节省 7 小时。
+      - en: Presented findings to the leadership group every quarter.
+        zh: 每季度向管理层汇报分析结论。
+  - id: civicpulse
+    kind: work
+    title: { en: Research Assistant, zh: 研究助理 }
+    org: { en: Civic Pulse Lab, zh: 城市脉搏实验室 }
+    start: 2019-09
+    end: 2021-04
+    skills: [R language, Statistics]
+    facts:
+      - en: Interviewed 48 residents and coded the transcripts with two colleagues.
+        zh: 访谈 48 位居民，并与两位同事一起完成文字稿编码。
+      - en: Co-authored a report on bus delays that the city published in 2021.
+        zh: 合著公交延误报告，由市政府于 2021 年发布。
+  - id: masters
+    kind: education
+    title: { en: MSc Applied Statistics, zh: 应用统计硕士 }
+    org: { en: University of Aldermoor, zh: 奥尔德穆尔大学 }
+    start: 2017-09
+    end: 2019-07
+    facts:
+      - en: Thesis on survey non-response, 71 out of 100.
+        zh: 论文研究问卷无应答问题，成绩 71 分（满分 100）。
