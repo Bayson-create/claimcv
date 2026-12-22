@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { api, type Claim, type Draft, type Format, type Item, type JobDetail, type Kind, type Match, type Status, type Verdict, type Version } from "./api";
 import { useText, type Lang } from "./i18n";
 import { Paper, shiftClaims, textLang } from "./Paper";
@@ -27,11 +28,12 @@ export function JobPage({ id }: { id: number }) {
   const [popup, setPopup] = useState<Popup>(null);
   const [format, setFormat] = useState<Format>("docx");
   const [busy, setBusy] = useState(false);
+  const [actions, setActions] = useState<HTMLElement | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   const data = page.data;
   const draft = data?.[0].drafts[kind] ?? null;
-  useEffect(() => {
+  useLayoutEffect(() => {
     setSelected(firstOpen(draft?.report.claims ?? []));
     setEditing(draft !== null && hasStash(stashKey(id, kind, draft)));
   }, [draft?.version, kind]); // eslint-disable-line
@@ -105,13 +107,13 @@ export function JobPage({ id }: { id: number }) {
         </section>
 
         <section className="draft" aria-label={t(kind)}>
-          <div className="draft-bar">
+          <div className={`draft-bar${editing ? " editing-bar" : ""}`}>
             <div className="segments" role="group" aria-label={`${t("letter")} / ${t("cv")}`}>
               {(["letter", "cv"] as const).map((value) => (
                 <button key={value} disabled={editing} aria-pressed={kind === value} onClick={() => { setKind(value); setError(null); }}>{t(value)}</button>
               ))}
             </div>
-            <div className="row" id="draft-actions">
+            <div className="row" id="draft-actions" ref={setActions}>
               {draft && !editing && <button className="button" onClick={() => setEditing(true)}>{t("edit")}</button>}
               {exporter}
             </div>
@@ -123,7 +125,7 @@ export function JobPage({ id }: { id: number }) {
               <WriteForm kind={kind} model={state.model} initial={detail.language} busy={busy} onWrite={write} />
             </div>
           ) : (
-            <Workbench key={`${kind}.${draft.version}.${editing}`} id={id} kind={kind} draft={draft} items={items} editing={editing} busy={busy}
+            <Workbench key={`${kind}.${draft.version}.${editing}`} id={id} kind={kind} draft={draft} items={items} editing={editing} busy={busy} actions={actions}
               selected={selected} onSelect={setSelected}
               onClose={() => setEditing(false)}
               onSave={(text) => run(api.saveDraft(id, kind, text, draft.version))} />
@@ -187,12 +189,12 @@ function WriteForm({ kind, model, initial, busy, onWrite }: { kind: Kind; model:
 }
 
 interface WorkbenchProps {
-  id: number; kind: Kind; draft: Draft; items: Items; editing: boolean; busy: boolean;
+  id: number; kind: Kind; draft: Draft; items: Items; editing: boolean; busy: boolean; actions: HTMLElement | null;
   selected: number; onSelect: (index: number) => void; onClose: () => void; onSave: (text: string) => Promise<boolean>;
 }
 
 /** The same sheet for reading and editing, so nothing moves and no evidence disappears. */
-function Workbench({ id, kind, draft, items, editing, busy, selected, onSelect, onClose, onSave }: WorkbenchProps) {
+function Workbench({ id, kind, draft, items, editing, busy, actions, selected, onSelect, onClose, onSave }: WorkbenchProps) {
   const { t, m } = useText();
   const stash = useStash(stashKey(id, kind, draft), draft.text);
   const text = editing ? stash.text : draft.text;
@@ -211,6 +213,13 @@ function Workbench({ id, kind, draft, items, editing, busy, selected, onSelect, 
     }, 300);
     return () => { current = false; clearTimeout(timer); };
   }, [text, id, kind, editing]);
+
+  useEffect(() => {
+    const mark = editing && bench.current?.querySelector("[data-on]");
+    if (!mark) return;
+    const { top, bottom } = mark.getBoundingClientRect();
+    if (top < 0 || bottom > innerHeight * 0.6) mark.scrollIntoView({ block: "center" });
+  }, [editing]);
 
   const change = (next: string) => {
     setReport({ ...report, claims: shiftClaims(report.claims, text, next) });
@@ -246,18 +255,18 @@ function Workbench({ id, kind, draft, items, editing, busy, selected, onSelect, 
             <button key={verdict} className={`tag ${verdict}`} onClick={() => step((c) => c.verdict === verdict)}><Icon name={VERDICT_ICON[verdict as "verified"]} />{label}</button>
           ))}
         </div>
-        {editing && (
-          <div className="row">
+        {editing && actions && createPortal(
+          <>
             <button className="button" onClick={() => (stash.dirty ? setLeaving(true) : onClose())}>{t("cancel")}</button>
             <button className="button primary" disabled={busy || !stash.dirty} onClick={() => void onSave(text).then((ok) => { if (ok) { stash.clear(); onClose(); } })}>{t("save")}</button>
-          </div>
+          </>, actions,
         )}
       </div>
       <Paper text={text} claims={report.claims} selected={selected} proof={proof} label={t(kind)} area={area}
         onSelect={onSelect} onChange={editing ? change : undefined} />
       {editing && claim && (
         <div className="dock">
-          {proof}
+          <div tabIndex={0} role="group" aria-label={t("evidence")} className="dock-proof">{proof}</div>
           <div className="row">
             <button className="button square" aria-label={t("previous")} onClick={() => step(isOpen, -1)}><Icon name="back" /></button>
             <button className="button square flip" aria-label={t("next")} onClick={() => step(isOpen)}><Icon name="back" /></button>

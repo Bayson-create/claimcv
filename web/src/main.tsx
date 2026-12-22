@@ -91,4 +91,10 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+// The fonts come from this machine. Waiting for them keeps the letter from re-wrapping after it appears.
+const fonts = ['400 1em "Source Serif 4 Variable"', '400 1em "IBM Plex Sans"', '600 1em "IBM Plex Sans"', '400 1em "IBM Plex Mono"'];
+const ready = Promise.all(fonts.map((font) => document.fonts.load(font)));
+const limit = new Promise((resolve) => setTimeout(resolve, 600));
+void Promise.race([ready, limit]).catch(() => undefined).then(() => {
+  createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+});
