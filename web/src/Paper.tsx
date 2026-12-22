@@ -154,7 +154,7 @@ export function Paper({ text, claims, selected, proof, onSelect, onChange, area,
         })}
         {place && claim && (
           <svg className={`thread ${claim.verdict}`} aria-hidden="true">
-            <path d={`M4 ${place.from + 3}H12V${place.to - 3}H4M12 ${(place.from + place.to) / 2}H26V${place.top + 14}H50`} />
+            <path d={`M4 ${place.from + 3}H12V${place.to - 3}H4M12 ${(place.from + place.to) / 2}H26V${place.top + 14}H43`} />
           </svg>
         )}
       </div>

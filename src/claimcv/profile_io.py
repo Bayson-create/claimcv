@@ -9,7 +9,7 @@ from typing import Any
 import yaml
 from pydantic import ValidationError
 
-from .core.models import Profile, Text
+from .core.models import Item, Profile, Text
 
 MAX_PROFILE = 400_000
 
@@ -62,7 +62,7 @@ def parse_profile(source: str) -> Profile:
         raise ProfileError("profile_invalid", f"{where}{value}"[:120], node.start_mark.line + 1) from error
 
 
-def _child(node: yaml.Node, key: str) -> yaml.Node | None:
+def _child(node: yaml.Node | None, key: str) -> yaml.Node | None:
     if isinstance(node, yaml.MappingNode):
         return next((value for name, value in node.value if name.value == key), None)
     return None
@@ -86,17 +86,44 @@ def _last_line(node: yaml.Node) -> int:
     return int(end.line - 1 if end.column == 0 and end.line > node.start_mark.line else end.line)
 
 
+def _inline(value: Text | str | list[str]) -> str:
+    """A value on one line. JSON strings are valid YAML, whatever characters they hold."""
+    if not isinstance(value, Text):
+        return json.dumps(value, ensure_ascii=False)
+    pairs = [(lang, text) for lang, text in value if text]
+    if len(pairs) == 1 and Text.model_validate(pairs[0][1]) == value:
+        return json.dumps(pairs[0][1], ensure_ascii=False)
+    return "{" + ", ".join(f"{lang}: {json.dumps(text, ensure_ascii=False)}" for lang, text in pairs) + "}"
+
+
+def _locate(source: str, item_id: str) -> tuple[Profile, int, Any]:
+    profile = parse_profile(source)
+    where = next((i for i, item in enumerate(profile.items) if item.id == item_id), None)
+    if where is None:
+        raise ProfileError("fact_not_placed")
+    return profile, where, _find(yaml.compose(source, Loader=_Loader), ("items", where))
+
+
+def _confirmed(after: str, expected: Profile) -> str:
+    """An edit counts only when the file now says exactly what was asked, and nothing else changed."""
+    try:
+        exact = parse_profile(after) == expected
+    except ProfileError:
+        exact = False
+    if not exact:
+        raise ProfileError("fact_not_placed")
+    return after
+
+
 def set_fact(source: str, item_id: str, position: int | None, fact: Text) -> str:
     """Replace fact number `position`, or add one, and leave the rest of the file, comments included, alone."""
-    before = parse_profile(source)
-    where = next((i for i, item in enumerate(before.items) if item.id == item_id), None)
-    if where is None or not (position is None or 1 <= position <= len(before.items[where].facts)):
+    before, where, item = _locate(source, item_id)
+    if not (position is None or 1 <= position <= len(before.items[where].facts)):
         raise ProfileError("fact_not_placed")
-    item = _find(yaml.compose(source, Loader=_Loader), ("items", where))
     facts = _child(item, "facts")
+    known = isinstance(facts, yaml.SequenceNode)
     old = facts.value[position - 1] if position and isinstance(facts, yaml.SequenceNode) else None
-    pairs = [f"{lang}: {json.dumps(text, ensure_ascii=False)}" for lang, text in fact if text]
-    short = pairs[0][4:] if len(pairs) == 1 else f"{{{', '.join(pairs)}}}"
+    short = _inline(fact)
     if isinstance(old, yaml.ScalarNode) and old.style not in {"|", ">"}:
         after = source[: old.start_mark.index] + short + source[old.end_mark.index :]
     elif isinstance(facts, yaml.SequenceNode) and facts.flow_style:
@@ -105,10 +132,10 @@ def set_fact(source: str, item_id: str, position: int | None, fact: Text) -> str
         after = f"{source[:start]}{', ' if facts.value and not old else ''}{short}{source[end:]}"
     else:
         lines = source.split("\n")
-        known = isinstance(facts, yaml.SequenceNode)
         indent = " " * (facts.start_mark.column if known and facts else item.start_mark.column + 2)
+        pairs = [f"{lang}: {json.dumps(text, ensure_ascii=False)}" for lang, text in fact if text]
         new = [f"{indent}{'  ' if row else '- '}{pair}" for row, pair in enumerate(pairs)]
-        if len(pairs) == 1:
+        if not short.startswith("{"):
             new = [f"{indent}- {short}"]
         if not known:
             new.insert(0, f"{' ' * item.start_mark.column}facts:")
@@ -121,13 +148,111 @@ def set_fact(source: str, item_id: str, position: int | None, fact: Text) -> str
         rows[position - 1] = fact
     else:
         rows.append(fact)
-    try:
-        exact = parse_profile(after) == expected
-    except ProfileError:
-        exact = False
-    if not exact:
+    return _confirmed(after, expected)
+
+
+def drop_fact(source: str, item_id: str, position: int) -> str:
+    before, where, item = _locate(source, item_id)
+    facts = _child(item, "facts")
+    if not isinstance(facts, yaml.SequenceNode) or not 1 <= position <= len(facts.value):
         raise ProfileError("fact_not_placed")
-    return after
+    expected = before.model_copy(deep=True)
+    del expected.items[where].facts[position - 1]
+    if len(facts.value) == 1:
+        return _confirmed(_set_key(source, item, "facts", None), expected)
+    old = facts.value[position - 1]
+    if facts.flow_style:
+        first = position == 1
+        start = old.start_mark.index if first else facts.value[position - 2].end_mark.index
+        end = facts.value[1].start_mark.index if first else old.end_mark.index
+        return _confirmed(source[:start] + source[end:], expected)
+    lines = source.split("\n")
+    del lines[old.start_mark.line : _last_line(old) + 1]
+    return _confirmed("\n".join(lines), expected)
+
+
+def _set_key(source: str, item: Any, key: str, value: str | None) -> str:
+    """Write, replace or remove one field of a block-style item."""
+    if item.flow_style:
+        raise ProfileError("fact_not_placed")
+    lines = source.split("\n")
+    name, old = next(((k, v) for k, v in item.value if k.value == key), (None, None))
+    if name is None or old is None:
+        if value is not None:
+            title = next(v for k, v in item.value if k.value == "title")
+            lines.insert(_last_line(title) + 1, f"{' ' * item.start_mark.column}{key}: {value}")
+        return "\n".join(lines)
+    scalar = isinstance(old, yaml.ScalarNode) and old.style not in {"|", ">"} and old.value
+    if value is not None and (scalar or getattr(old, "flow_style", False)):
+        return source[: old.start_mark.index] + value + source[old.end_mark.index :]
+    first = name.start_mark.line
+    lead = lines[first][: name.start_mark.column]
+    if value is None and lead.strip():
+        raise ProfileError("fact_not_placed")  # the dash of the list is on this line
+    lines[first : _last_line(old) + 1] = [] if value is None else [f"{lead}{key}: {value}"]
+    return "\n".join(lines)
+
+
+def edit_item(source: str, item: Item) -> str:
+    """Bring title, employer, dates and skills of an existing item in line with `item`. Facts stay."""
+    before, where, _ = _locate(source, item.id)
+    fields = {"title": item.title, "org": item.org, "start": item.start, "end": item.end, "skills": item.skills}
+    expected = before.model_copy(deep=True)
+    after = source
+    for key, value in fields.items():
+        if getattr(before.items[where], key) == value:
+            continue
+        node = _find(yaml.compose(after, Loader=_Loader), ("items", where))
+        shown = str(value or "") if key in {"start", "end"} else _inline(value) if value else None
+        after = _set_key(after, node, key, shown or None)
+        setattr(expected.items[where], key, value)
+    return _confirmed(after, expected)
+
+
+def add_item(source: str, item: Item, name: str = "") -> str:
+    """Append an item, or start a new file with it."""
+    if not source.strip():
+        source = f"name: {json.dumps(name, ensure_ascii=False)}\n"
+    before = parse_profile(source)
+    root = yaml.compose(source, Loader=_Loader)
+    items = _child(root, "items")
+    named = Text.model_validate(item.org or item.title)
+    expected = before.model_copy(deep=True)
+    expected.items.append(item := item.model_copy(update={"id": _slug(named.en, {i.id for i in before.items})}))
+    block = isinstance(items, yaml.SequenceNode) and not items.flow_style
+    indent = " " * (items.start_mark.column if block and items else 2)
+    new = [f"- id: {item.id}", f"  kind: {item.kind}", f"  title: {_inline(item.title)}"]
+    if item.org:
+        new.append(f"  org: {_inline(item.org)}")
+    new += [f"  {key}: {value}" for key, value in (("start", item.start), ("end", item.end)) if value]
+    if item.skills:
+        new.append(f"  skills: {_inline(item.skills)}")
+    if item.facts:
+        new += ["  facts:", *(f"    - {_inline(fact)}" for fact in item.facts)]
+    new = [indent + line for line in new]
+    lines = source.rstrip("\n").split("\n")
+    if block and items:
+        end = _last_line(items) + 1
+        lines[end:end] = new
+    elif items is None:
+        lines += ["items:", *new]
+    elif isinstance(items, yaml.SequenceNode) and not items.value:
+        lines[items.start_mark.line : items.end_mark.line + 1] = ["items:", *new]
+    return _confirmed("\n".join(lines) + "\n", expected)
+
+
+def drop_item(source: str, item_id: str) -> str:
+    before, where, item = _locate(source, item_id)
+    items = _child(yaml.compose(source, Loader=_Loader), "items")
+    if item.flow_style or not isinstance(items, yaml.SequenceNode):
+        raise ProfileError("fact_not_placed")
+    lines = source.split("\n")
+    del lines[item.start_mark.line : _last_line(item) + 1]
+    if len(before.items) == 1:
+        lines[items.start_mark.line - 1] = "items: []"
+    expected = before.model_copy(deep=True)
+    del expected.items[where]
+    return _confirmed("\n".join(lines), expected)
 
 
 def _slug(text: str, taken: set[str]) -> str:

@@ -4,7 +4,7 @@ import { FactForm } from "./FactForm";
 import { api, type Claim, type Draft, type Format, type Item, type JobDetail, type Kind, type Match, type Status, type Verdict, type Version } from "./api";
 import { useText, type Lang } from "./i18n";
 import { Paper, shiftClaims, textLang } from "./Paper";
-import { Confirm, CoverageMark, Dialog, Field, Icon, Pending, Receipt, VERDICT_ICON, VerdictTag, hasStash, useErrorText, useLoad, useStash } from "./ui";
+import { Confirm, CoverageMark, Dialog, Field, Icon, Pending, Receipt, VERDICT_ICON, VerdictTag, hasStash, useErrorText, useLeave, useLoad, useNotice, useStash } from "./ui";
 
 const STATUSES: Status[] = ["inbox", "preparing", "applied", "interview", "offer", "rejected", "dropped"];
 type Items = Map<string, Item>;
@@ -30,14 +30,9 @@ export function JobPage({ id }: { id: number }) {
   const [popup, setPopup] = useState<Popup>(null);
   const [format, setFormat] = useState<Format>("docx");
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<"saved" | "exported" | null>(null);
+  const { setNotice, toast } = useNotice();
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [error, setError] = useState<unknown>(null);
-
-  useEffect(() => {
-    const timer = notice && setTimeout(() => setNotice(null), 4000);
-    return () => clearTimeout(timer ?? undefined);
-  }, [notice]);
 
   const data = page.data;
   const draft = data?.[0].drafts[kind] ?? null;
@@ -64,7 +59,7 @@ export function JobPage({ id }: { id: number }) {
   const download = (acknowledge: boolean) => {
     setPopup(null);
     location.assign(api.exportUrl(id, kind, format, acknowledge));
-    setNotice("exported");
+    setNotice(t("exported"));
   };
   const exporter = draft && !editing && (
     <div className="row exporter">
@@ -85,7 +80,11 @@ export function JobPage({ id }: { id: number }) {
             {[job.org, job.location].filter(Boolean).map((part) => <span key={part}>{part}</span>)}
             <span className={`decision ${match.decision}`}>{m("decision", match.decision)}</span>
             {match.must_total > 0 && (
-              <button className="to-requirements" onClick={() => document.getElementById("requirements")?.scrollIntoView({ behavior: "smooth" })}>
+              <button className="to-requirements" onClick={() => {
+                const gap = match.matches.findIndex((row) => row.requirement.kind === "must" && row.status !== "covered");
+                setRequirement(gap);
+                requestAnimationFrame(() => (document.querySelector(".requirements [aria-expanded=true]") ?? document.getElementById("requirements"))?.scrollIntoView({ behavior: "smooth", block: "start" }));
+              }}>
                 {t("required_met", { covered: match.must_covered, total: match.must_total })}
               </button>
             )}
@@ -113,7 +112,7 @@ export function JobPage({ id }: { id: number }) {
               <li key={index}>
                 <button aria-expanded={requirement === index} onClick={() => setRequirement(requirement === index ? -1 : index)}>
                   <span>{row.requirement.text}</span>
-                  <span className="meta"><CoverageMark status={row.status} /><small>{t(row.requirement.kind)}</small></span>
+                  <span className="meta"><CoverageMark status={row.status} /><small>{t(row.requirement.kind)}</small><Icon name="back" /></span>
                 </button>
                 {requirement === index && <RequirementProof match={row} items={items} lang={detail.language} onAdd={setAdding} />}
               </li>
@@ -130,7 +129,6 @@ export function JobPage({ id }: { id: number }) {
               ))}
             </div>
             <div className="row" id="draft-actions" ref={setActions}>
-              <span className="checking" role="status">{notice && !editing ? t(notice) : ""}</span>
               {draft && !editing && <button className="button" onClick={() => setEditing(true)}>{t("edit")}</button>}
               {exporter}
             </div>
@@ -138,14 +136,14 @@ export function JobPage({ id }: { id: number }) {
           {error !== null && <p className="error" role="alert">{describe(error)}</p>}
           {!draft ? (
             <div className="paper blank">
-              <p className="empty">{busy ? t("writing") : t("no_draft")}</p>
-              <WriteForm kind={kind} model={state.model} initial={detail.language} busy={busy} onWrite={write} />
+              <p className="empty">{t(busy ? "writing" : profile.facts ? "no_draft" : "no_evidence_yet")}</p>
+              {profile.facts === 0 ? <button className="button primary" onClick={() => setAdding("")}><Icon name="plus" />{t("add_evidence")}</button> : <WriteForm kind={kind} model={state.model} initial={detail.language} busy={busy} onWrite={write} />}
             </div>
           ) : (
             <Workbench key={`${kind}.${draft.version}.${editing}`} id={id} kind={kind} draft={draft} items={items} editing={editing} busy={busy} actions={actions}
-              selected={selected} onSelect={setSelected} revision={profile.version} onAdd={setAdding}
+              selected={selected} onSelect={setSelected} revision={profile.version} onAdd={setAdding} onEdit={() => setEditing(true)}
               onClose={() => setEditing(false)}
-              onSave={(text) => run(api.saveDraft(id, kind, text, draft.version)).then((ok) => { if (ok) setNotice("saved"); return ok; })} />
+              onSave={(text) => run(api.saveDraft(id, kind, text, draft.version)).then((ok) => { if (ok) setNotice(t("saved")); return ok; })} />
           )}
           {draft && !editing && (
             <div className="draft-foot">
@@ -160,7 +158,7 @@ export function JobPage({ id }: { id: number }) {
       </div>
 
       {adding !== null && (
-        <FactForm profile={profile} quote={adding} onClose={() => setAdding(null)} onSaved={() => { setAdding(null); void page.reload(); }} />
+        <FactForm profile={profile} quote={adding} onClose={() => setAdding(null)} onSaved={() => { setAdding(null); setNotice(t("saved")); void page.reload(); }} />
       )}
       {popup === "job" && <JobForm detail={detail} onClose={() => setPopup(null)} onSaved={(next) => { setPopup(null); page.setData([next, profile, state]); }} />}
       {popup === "rewrite" && (
@@ -169,11 +167,11 @@ export function JobPage({ id }: { id: number }) {
         </Dialog>
       )}
       {popup === "history" && <History id={id} kind={kind} onClose={() => setPopup(null)}
-        onRestore={(text) => { setPopup(null); void run(api.saveDraft(id, kind, text, draft?.version ?? 0)); }} />}
+        onRestore={(old) => { setPopup(null); void run(api.saveDraft(id, kind, old.text, draft?.version ?? 0)).then((ok) => { if (ok) setNotice(t("restored", { value: old.version })); }); }} />}
       {popup === "delete" && <Confirm title={t("delete_question")} action={t("delete")} onNo={() => setPopup(null)}
         onYes={() => void api.deleteJob(id).then(() => { location.hash = "#/"; }, setError)} />}
       {popup === "open" && draft && (
-        <Dialog title={t("export_question", { value: draft.report.claims.filter(isOpen).length })} onClose={() => setPopup(null)}>
+        <Dialog title={t("export_question", { blocked: draft.report.blocked, review: draft.report.review })} onClose={() => setPopup(null)}>
           <div className="open-claims">
             {draft.report.claims.map((claim, index) => isOpen(claim) && (
               <button key={index} onClick={() => { setPopup(null); setSelected(index); setEditing(true); }}>
@@ -185,11 +183,12 @@ export function JobPage({ id }: { id: number }) {
             ))}
           </div>
           <footer>
-            <button className="button" onClick={() => download(true)}>{t("export_anyway")}</button>
+            <button className={`button${draft.report.blocked ? " danger" : ""}`} onClick={() => download(true)}>{draft.report.blocked ? t("export_blocked", { value: draft.report.blocked }) : t("export_anyway")}</button>
             <button className="button primary" onClick={() => { setPopup(null); setSelected(firstOpen(draft.report.claims)); setEditing(true); }}>{t("edit")}</button>
           </footer>
         </Dialog>
       )}
+      {toast}
     </div>
   );
 }
@@ -199,20 +198,23 @@ function JobForm({ detail, onSaved, onClose }: { detail: JobDetail; onSaved: (ne
   const describe = useErrorText();
   const { title, org, location: place } = detail.job;
   const [form, setForm] = useState({ title, org, location: place });
+  const [busy, setBusy] = useState(false);
+  const { leave, confirm } = useLeave(form.title !== title || form.org !== org || form.location !== place, onClose);
   const [error, setError] = useState<unknown>(null);
   const set = (key: keyof typeof form) => (value: string) => setForm({ ...form, [key]: value });
   return (
-    <Dialog title={t("edit_job")} onClose={onClose}>
-      <form onSubmit={(event) => { event.preventDefault(); api.editJob(detail.id, form).then(onSaved, setError); }}>
+    <Dialog title={t("edit_job")} onClose={leave}>
+      <form onSubmit={(event) => { event.preventDefault(); setBusy(true); api.editJob(detail.id, form).then(onSaved, (e: unknown) => { setError(e); setBusy(false); }); }}>
         <Field label={t("title")} value={form.title} onChange={set("title")} autoFocus />
         <Field label={t("employer")} value={form.org} onChange={set("org")} optional />
         <Field label={t("location")} value={form.location} onChange={set("location")} optional />
         {error !== null && <p className="error" role="alert">{describe(error)}</p>}
         <footer>
-          <button type="button" className="button" onClick={onClose}>{t("cancel")}</button>
-          <button className="button primary">{t("save")}</button>
+          <button type="button" className="button" onClick={leave}>{t("cancel")}</button>
+          <button className="button primary" disabled={busy}>{t("save")}</button>
         </footer>
       </form>
+      {confirm}
     </Dialog>
   );
 }
@@ -235,12 +237,12 @@ function WriteForm({ kind, model, initial, replace, busy, onWrite }: { replace?:
 
 interface WorkbenchProps {
   id: number; kind: Kind; draft: Draft; items: Items; editing: boolean; busy: boolean; actions: HTMLElement | null;
-  revision: number; onAdd: (quote: string) => void;
+  revision: number; onAdd: (quote: string) => void; onEdit: () => void;
   selected: number; onSelect: (index: number) => void; onClose: () => void; onSave: (text: string) => Promise<boolean>;
 }
 
 /** The same sheet for reading and editing, so nothing moves and no evidence disappears. */
-function Workbench({ id, kind, draft, items, editing, busy, actions, revision, onAdd, selected, onSelect, onClose, onSave }: WorkbenchProps) {
+function Workbench({ id, kind, draft, items, editing, busy, actions, revision, onAdd, onEdit, selected, onSelect, onClose, onSave }: WorkbenchProps) {
   const { t, m } = useText();
   const stash = useStash(stashKey(id, kind, draft), draft.text);
   const text = editing ? stash.text : draft.text;
@@ -316,12 +318,11 @@ function Workbench({ id, kind, draft, items, editing, busy, actions, revision, o
     go(next);
   };
   const claim = report.claims[selected];
-  const proof = claim && <ClaimProof claim={claim} items={items} onAdd={onAdd} />;
-  const counts: [Verdict, number, string][] = [
-    ["blocked", report.blocked, t("blocked_count", { value: report.blocked })],
-    ["review", report.review, t("review_count", { value: report.review })],
-    ["verified", report.verified, t("verified_count", { value: report.verified })],
-  ];
+  const proof = claim && <ClaimProof claim={claim} items={items} onAdd={onAdd} onEdit={editing ? undefined : onEdit} />;
+  const counts = (["blocked", "review", "verified"] as const).map((verdict): [Verdict, number, string] => {
+    const value = report.claims.filter((c) => c.verdict === verdict).length;
+    return [verdict, value, t(`${verdict}_count`, { value })];
+  });
   return (
     <div className="bench" ref={bench}>
       <div className="bench-bar">
@@ -387,14 +388,16 @@ function AddEvidence({ onClick }: { onClick: () => void }) {
 // More evidence cannot settle these.
 const WORDING = new Set(["nothing_to_check", "overclaim", "absolute_wording"]);
 
-function ClaimProof({ claim, items, onAdd }: { claim: Claim; items: Items; onAdd: (quote: string) => void }) {
+function ClaimProof({ claim, items, onAdd, onEdit }: { claim: Claim; items: Items; onAdd: (quote: string) => void; onEdit?: () => void }) {
+  const { t } = useText();
   const slips = receipts(claim.facts, items, textLang(claim.text));
   return (
     <div className="proof">
       <VerdictTag verdict={claim.verdict} />
       <Reasons claim={claim} />
       {slips}
-      {slips.length === 0 && isOpen(claim) && !claim.reasons.every((r) => WORDING.has(r.code)) && <AddEvidence onClick={() => onAdd(claim.text)} />}
+      {(slips.length === 0 || claim.verdict === "blocked") && isOpen(claim) && !claim.reasons.every((r) => WORDING.has(r.code)) && <AddEvidence onClick={() => onAdd(claim.text)} />}
+      {onEdit && isOpen(claim) && <button className="add" onClick={onEdit}><Icon name="pen" />{t("edit_sentence")}</button>}
     </div>
   );
 }
@@ -411,7 +414,7 @@ function RequirementProof({ match, items, lang, onAdd }: { match: Match; items: 
   );
 }
 
-function History({ id, kind, onClose, onRestore }: { id: number; kind: Kind; onClose: () => void; onRestore: (text: string) => void }) {
+function History({ id, kind, onClose, onRestore }: { id: number; kind: Kind; onClose: () => void; onRestore: (version: Version) => void }) {
   const { t, lang } = useText();
   const { data, error, reload } = useLoad(() => api.versions(id, kind), kind);
   const [open, setOpen] = useState<Version | null>(null);
@@ -425,7 +428,7 @@ function History({ id, kind, onClose, onRestore }: { id: number; kind: Kind; onC
               {data.map((version) => (
                 <li key={version.version}>
                   <button aria-pressed={version.version === shown.version} onClick={() => setOpen(version)}>
-                    <span>{t("version", { value: version.version })}</span>
+                    <span>{t("version", { value: version.version })}{version === data[0] && <small> · {t("current")}</small>}</span>
                     <small>{new Date(version.created_at).toLocaleString(lang === "zh" ? "zh-CN" : "en", { dateStyle: "medium", timeStyle: "short" })}</small>
                   </button>
                 </li>
@@ -434,7 +437,7 @@ function History({ id, kind, onClose, onRestore }: { id: number; kind: Kind; onC
             <pre tabIndex={0}>{shown.text}</pre>
           </div>
           <footer>
-            <button className="button primary" disabled={shown.version === data[0]!.version} onClick={() => onRestore(shown.text)}>{t("restore")}</button>
+            <button className="button primary" disabled={shown.version === data[0]!.version} onClick={() => onRestore(shown)}>{t("restore")}</button>
           </footer>
         </>
       )}

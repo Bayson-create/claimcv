@@ -10,6 +10,7 @@ import webbrowser
 from collections.abc import Sequence
 from pathlib import Path
 
+from . import __version__
 from .config import default_home, model_from_env
 from .core.check import check_text
 from .core.evidence import EvidenceIndex
@@ -41,6 +42,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="claimcv", description="Job applications where every claim has a receipt."
     )
+    parser.add_argument("--version", action="version", version=f"claimcv {__version__}")
     parser.add_argument("--lang", choices=["en", "zh"], help="language of messages")
     commands = parser.add_subparsers(dest="command", required=True)
 

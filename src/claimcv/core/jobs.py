@@ -126,15 +126,41 @@ _LABELS = {
 }
 
 
+_PREFIX = re.compile(
+    r"^(?:(?:诚聘|招聘|急聘)?(?:岗位|职位)?(?:名称)?[:：]|(?:诚聘|招聘|急聘)\s*(?=[\u3400-\u9fffA-Z])"
+    r"|(?:job title|position|role|we are hiring|now hiring|hiring)\s*[:：-]\s*)\s*",
+    re.I,
+)
+# A line of its own under the title that reads like a name, with the place behind it if there is one.
+_NAME_LINE = re.compile(
+    r"^(?P<org>[A-Z0-9][\w&'’.-]*(?:\s+(?:[A-Z0-9&][\w&'’.-]*|of|and|the|for|de|och|und))*"
+    r"|[\u3400-\u9fffA-Za-z0-9（）()]{2,30}(?:公司|集团|科技|银行|大学|学院|医院|研究院|研究所|事务所|中心|工作室))"
+    r"(?:\s*[,，·|•–-]\s*(?P<location>[^,，·|•:：]{2,40}))?$"
+)
+_NOT_A_NAME = re.compile(
+    r"\b(?:about|role|job|description|requirements?|qualifications?|responsibilit|summary|overview|full[- ]time"
+    r"|part[- ]time|remote|hybrid|on-?site|permanent|contract|salary|location|who we are"
+    r"|what you|you will|posted)",
+    re.I,
+)
+
+
 def _headline(text: str) -> dict[str, str]:
     """Title, employer and place as far as the posting names them itself."""
-    first = next((line.strip("#* ") for line in text.splitlines() if line.strip("#* ")), "")
+    lines = [line.strip("#* ") for line in text.splitlines() if line.strip("#* ")][:2]
+    first = lines[0] if lines else ""
+    first = _PREFIX.sub("", first) or first
     match = _AT.match(first) or _HIRING.match(first)
     found = {key: value.strip() for key, value in match.groupdict().items() if value} if match else {}
+    if not match and len(lines) == 2 and len(lines[1]) <= 70 and not _NOT_A_NAME.search(lines[1]):
+        name = _NAME_LINE.match(lines[1])
+        found = {key: value.strip() for key, value in name.groupdict().items() if value} if name else {}
     for key, label in _LABELS.items():
-        if labelled := label.search(text):
+        if (labelled := label.search(text)) and not (match and key == "title"):
             found[key] = labelled[1].strip()
-    return {"title": first[:120], **found}
+    found.setdefault("title", first)
+    found["title"] = found["title"][:120]
+    return found
 
 
 def parse_job(text: str, *, title: str = "", org: str = "", location: str = "", url: str = "") -> Job:

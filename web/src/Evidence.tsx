@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { api, ApiError, type Profile } from "./api";
+import { api, ApiError, type Item, type Profile } from "./api";
 import { FactForm } from "./FactForm";
+import { ItemForm } from "./ItemForm";
 import { useText } from "./i18n";
-import { Confirm, Icon, Pending, Receipt, hasStash, pick, useDates, useErrorText, useLoad, useStash } from "./ui";
+import { Confirm, Icon, Pending, Receipt, hasStash, pick, useDates, useErrorText, useLoad, useNotice, useStash } from "./ui";
 
 const EXAMPLE = `name: Your Name
 email: you@example.com
@@ -25,7 +26,11 @@ export function Evidence({ focus }: { focus?: string }) {
   const { data, setData, error, reload } = useLoad(api.profile, "profile");
   const [source, setSource] = useState(() => hasStash("evidence"));
   const [form, setForm] = useState<{ item: string; position?: number } | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [entry, setEntry] = useState<Item | "new" | null>(null);
+  const [failed, setFailed] = useState<unknown>(null);
+  const describe = useErrorText();
+  const file = useRef<HTMLInputElement>(null);
+  const { setNotice, toast } = useNotice();
   useEffect(() => {
     const slip = focus && data ? document.getElementById(focus) : null;
     slip?.scrollIntoView({ block: "center" });
@@ -33,7 +38,11 @@ export function Evidence({ focus }: { focus?: string }) {
   }, [focus, data]);
   if (!data) return <Pending error={error} retry={reload} />;
   const { profile } = data;
-  const editing = source || data.version === 0;
+  const accept = (next: Profile) => { setData(next); setSource(false); setForm(null); setEntry(null); setFailed(null); setNotice(t("saved")); };
+  const load = async (picked: File | undefined) => {
+    if (picked) await api.importResume(await picked.text()).then((result) => api.saveProfile(result.source, data.version)).then(accept, setFailed);
+    if (file.current) file.current.value = "";
+  };
   return (
     <div className="page">
       <div className="title-row">
@@ -43,12 +52,24 @@ export function Evidence({ focus }: { focus?: string }) {
             <p className="summary">{[profile.name, t("years", { value: data.years }), t("facts", { value: data.facts })].filter(Boolean).map((part) => <span key={part}>{part}</span>)}</p>
           )}
         </div>
-        {data.version > 0 && !editing && <div className="row"><span className="checking" role="status">{saved ? t("saved") : ""}</span><button className="button" onClick={() => setSource(true)}>{t("source")}</button></div>}
+        {!source && <div className="row"><button className="button" onClick={() => setSource(true)}>{t("source")}</button>
+          {profile.items.length > 0 && <button className="button primary" onClick={() => setEntry("new")}><Icon name="plus" />{t("add_item")}</button>}</div>}
       </div>
-      {editing ? <Source data={data} onClose={() => setSource(false)} onSaved={(next) => { setData(next); setSource(false); setSaved(true); }} /> : profile.items.map((item) => (
+      {!source && profile.items.length === 0 && (
+        <div className="empty">
+          <p>{t("no_evidence_yet")}</p>
+          <div className="row">
+            <button className="button primary" onClick={() => setEntry("new")}><Icon name="plus" />{t("add_item")}</button>
+            {data.version === 0 && <button className="button" onClick={() => file.current?.click()}>{t("import_resume")}</button>}
+            <input ref={file} type="file" accept=".json,application/json" hidden onChange={(event) => void load(event.target.files?.[0])} />
+          </div>
+          {failed !== null && <p className="error" role="alert">{describe(failed)}</p>}
+        </div>
+      )}
+      {source ? <Source data={data} onClose={() => setSource(false)} onSaved={accept} /> : profile.items.map((item) => (
         <section key={item.id} className="item">
           <div className="item-head">
-            <h2>{pick(item.title, lang)}</h2>
+            <h2>{pick(item.title, lang)}<button className="button quiet square" aria-label={`${t("edit_item")} ${pick(item.title, lang)}`} onClick={() => setEntry(item)}><Icon name="pen" /></button></h2>
             <p>{[pick(item.org, lang), dates(item)].filter(Boolean).join(" · ")}</p>
             {item.skills.length > 0 && <p className="skills">{item.skills.join(lang === "zh" ? "、" : ", ")}</p>}
           </div>
@@ -60,7 +81,9 @@ export function Evidence({ focus }: { focus?: string }) {
           </div>
         </section>
       ))}
-      {form && <FactForm profile={data} {...form} onClose={() => setForm(null)} onSaved={(next) => { setData(next); setForm(null); setSaved(true); }} />}
+      {form && <FactForm profile={data} {...form} onClose={() => setForm(null)} onSaved={accept} />}
+      {entry && <ItemForm profile={data} item={entry === "new" ? undefined : entry} onClose={() => setEntry(null)} onSaved={accept} />}
+      {toast}
     </div>
   );
 }
@@ -71,7 +94,6 @@ function Source({ data, onSaved, onClose }: { data: Profile; onSaved: (profile: 
   const stash = useStash("evidence", data.source);
   const [error, setError] = useState<unknown>(null);
   const [leaving, setLeaving] = useState(false);
-  const file = useRef<HTMLInputElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const line = error instanceof ApiError ? error.line : null;
@@ -83,24 +105,18 @@ function Source({ data, onSaved, onClose }: { data: Profile; onSaved: (profile: 
     area.current.scrollTop = Math.max(0, (line - 4) * parseFloat(getComputedStyle(area.current).lineHeight));
   }, [error]); // eslint-disable-line
   const save = () => api.saveProfile(stash.text, data.version).then((saved) => { stash.clear(); onSaved(saved); }, setError);
-  const load = async (picked: File | undefined) => {
-    if (picked) await api.importResume(await picked.text()).then((result) => { setError(null); stash.change(result.source); }, setError);
-    if (file.current) file.current.value = "";
-  };
   return (
     <form className="source" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       {data.version === 0 && (
         <div className="row">
           <button type="button" className="button" onClick={() => stash.change(EXAMPLE)}>{t("insert_example")}</button>
-          <button type="button" className="button" onClick={() => file.current?.click()}>{t("import_resume")}</button>
-          <input ref={file} type="file" accept=".json,application/json" hidden onChange={(event) => void load(event.target.files?.[0])} />
         </div>
       )}
       <textarea ref={area} aria-label={t("evidence")} spellCheck={false} value={stash.text} onChange={(event) => stash.change(event.target.value)} />
       <footer>
         <span role="status">{error !== null ? <span className="error">{describe(error)}</span> : stash.dirty ? t("unsaved") : ""}</span>
         <div className="row">
-          {data.version > 0 && <button type="button" className="button" onClick={() => (stash.dirty ? setLeaving(true) : onClose())}>{t("cancel")}</button>}
+          <button type="button" className="button" onClick={() => (stash.dirty ? setLeaving(true) : onClose())}>{t("cancel")}</button>
           <button className="button primary" disabled={!stash.dirty}>{t("save")}</button>
         </div>
       </footer>

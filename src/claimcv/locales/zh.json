@@ -62,7 +62,8 @@
     "origin_not_allowed": "不允许从这个地址访问",
     "offline": "ClaimCV 没有运行",
     "fact_empty": "请先写下事实",
-    "fact_not_placed": "这条事实只能在源文件里改"
+    "fact_not_placed": "这条事实只能在源文件里改",
+    "dates_reversed": "结束时间早于开始时间"
   },
   "decision": {
     "pursue": "值得申请",
@@ -168,7 +169,7 @@
     "import_resume": "导入 JSON Resume",
     "next": "下一句",
     "previous": "上一句",
-    "export_question": "还有 {value} 句没有解决",
+    "export_question": "{blocked} 句拦下，{review} 句需复核",
     "checking": "核对中",
     "draft_language": "文稿语言",
     "belongs_to": "所属经历",
@@ -179,12 +180,38 @@
     "exported": "已导出",
     "edit_job": "编辑职位",
     "edit_fact": "编辑事实",
-    "source": "源文件"
+    "source": "源文件",
+    "add_item": "添加经历",
+    "edit_item": "编辑经历",
+    "your_name": "姓名",
+    "sort": "类型",
+    "heading": "职位、项目或学位",
+    "organisation": "单位",
+    "start": "开始",
+    "end": "结束",
+    "skills": "技能",
+    "fact": "事实",
+    "delete_fact_question": "删除这条事实？",
+    "delete_item_question": "删除“{value}”和它的事实？",
+    "no_evidence_yet": "还没有证据",
+    "view_jobs": "查看职位",
+    "edit_sentence": "修改这句",
+    "export_blocked": "连同拦下的 {value} 句导出",
+    "new_item": "新的经历",
+    "choose": "请选择",
+    "restored": "已恢复版本 {value}",
+    "current": "当前"
   },
   "cli": {
     "summary": "拦下 {blocked} 句，需复核 {review} 句，已核实 {verified} 句",
     "running": "ClaimCV 已启动：{url}",
     "scan_result": "读取 {seen} 个职位，新增 {added} 个",
     "wrote": "已写入 {path}"
+  },
+  "kind": {
+    "work": "工作",
+    "project": "项目",
+    "education": "教育",
+    "other": "其他"
   }
 }

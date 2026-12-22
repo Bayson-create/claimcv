@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import __version__
+from .core.models import Item, Text
 from .export import MEDIA, Format
 from .llm import ModelError
 from .profile_io import ProfileError, from_json_resume
@@ -64,6 +65,19 @@ class JobIn(Body):
 
 class StatusIn(Body):
     status: str
+
+
+class ItemIn(Body):
+    id: str = Field("new", max_length=40)
+    name: str = Field("", max_length=200)
+    kind: Literal["work", "project", "education", "other"] = "work"
+    title: Text
+    org: Text | None = None
+    start: str | None = None
+    end: str | None = None
+    skills: list[str] = Field(default_factory=list, max_length=60)
+    facts: list[Text] = Field(default_factory=list, max_length=1)
+    base_version: int
 
 
 class JobEdit(Body):
@@ -189,6 +203,10 @@ def create_app(service: Service) -> FastAPI:
     def add_job(body: JobIn) -> dict[str, int]:
         return {"id": service.add_job(body.text, body.title, body.org, body.location, body.url)}
 
+    @app.post("/api/jobs/headline")
+    def headline(body: JobIn) -> dict[str, str]:
+        return service.headline(body.text)
+
     @app.get("/api/jobs/{job_id}")
     def job(job_id: int) -> Any:
         return jsonable_encoder(service.job(job_id))
@@ -200,6 +218,19 @@ def create_app(service: Service) -> FastAPI:
         except ValueError as error:
             raise ServiceError("request_invalid", 422) from error
         return jsonable_encoder(service.job(job_id))
+
+    @app.delete("/api/profile/facts")
+    def drop_fact(item: str, position: int, base_version: int) -> Any:
+        return jsonable_encoder(service.drop_fact(item, position, base_version))
+
+    @app.put("/api/profile/items")
+    def put_item(body: ItemIn) -> Any:
+        item = Item(**body.model_dump(exclude={"name", "base_version"}))
+        return jsonable_encoder(service.put_item(item, body.name, body.base_version))
+
+    @app.delete("/api/profile/items")
+    def drop_item(item: str, base_version: int) -> Any:
+        return jsonable_encoder(service.drop_item(item, base_version))
 
     @app.put("/api/jobs/{job_id}")
     def edit_job(job_id: int, body: JobEdit) -> Any:

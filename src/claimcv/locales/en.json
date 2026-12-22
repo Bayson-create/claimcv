@@ -62,7 +62,8 @@
     "origin_not_allowed": "This address is not allowed",
     "offline": "ClaimCV is not running",
     "fact_empty": "Write the fact first",
-    "fact_not_placed": "This fact has to be edited in the source"
+    "fact_not_placed": "This fact has to be edited in the source",
+    "dates_reversed": "The end is before the start"
   },
   "decision": {
     "pursue": "Worth applying",
@@ -168,7 +169,7 @@
     "import_resume": "Import JSON Resume",
     "next": "Next",
     "previous": "Previous",
-    "export_question": "{value} sentences are not settled",
+    "export_question": "{blocked} blocked, {review} to review",
     "checking": "Checking",
     "draft_language": "Language of the text",
     "belongs_to": "Where",
@@ -179,12 +180,38 @@
     "exported": "Exported",
     "edit_job": "Edit job",
     "edit_fact": "Edit fact",
-    "source": "Source"
+    "source": "Source",
+    "add_item": "Add experience",
+    "edit_item": "Edit experience",
+    "your_name": "Your name",
+    "sort": "Type",
+    "heading": "Role, project or degree",
+    "organisation": "Organisation",
+    "start": "Start",
+    "end": "End",
+    "skills": "Skills",
+    "fact": "Fact",
+    "delete_fact_question": "Delete this fact?",
+    "delete_item_question": "Delete {value} and its facts?",
+    "no_evidence_yet": "No evidence yet",
+    "view_jobs": "View jobs",
+    "edit_sentence": "Edit this sentence",
+    "export_blocked": "Export with {value} blocked",
+    "new_item": "New experience",
+    "choose": "Choose",
+    "restored": "Version {value} restored",
+    "current": "current"
   },
   "cli": {
     "summary": "{blocked} blocked, {review} to review, {verified} verified",
     "running": "ClaimCV is running at {url}",
     "scan_result": "{seen} postings read, {added} added",
     "wrote": "Wrote {path}"
+  },
+  "kind": {
+    "work": "Job",
+    "project": "Project",
+    "education": "Education",
+    "other": "Other"
   }
 }

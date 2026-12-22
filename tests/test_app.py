@@ -14,9 +14,9 @@ from fastapi.testclient import TestClient
 from claimcv import cli, profile_io, sources
 from claimcv.api import create_app
 from claimcv.config import ModelSettings, model_from_env
-from claimcv.core.models import Text
+from claimcv.core.models import Item, Text
 from claimcv.llm import MAX_ROUNDS, ModelError, Writer
-from claimcv.profile_io import ProfileError, parse_profile, set_fact
+from claimcv.profile_io import ProfileError, add_item, drop_fact, drop_item, edit_item, parse_profile, set_fact
 from claimcv.service import Service, ServiceError
 from claimcv.store import ConflictError, Store
 
@@ -624,8 +624,93 @@ def test_job_details_are_read_from_the_posting_and_can_be_corrected(client: Test
     assert client.put(f"/api/jobs/{job_id}", json={"title": " "}).status_code == 422
 
 
+def test_a_fact_in_the_other_script_keeps_its_language() -> None:
+    fact = Text(en="Integrated 微信 login.")
+    assert parse_profile(set_fact(LAYOUTS["block"], "acme", None, fact)).items[0].facts[-1] == fact
+
+
+@pytest.mark.parametrize("layout", [name for name in LAYOUTS if name != "missing"])
+def test_a_fact_is_removed(layout: str) -> None:
+    two = set_fact(LAYOUTS[layout], "acme", None, NEW)
+    for position in (1, 2):
+        assert len(parse_profile(drop_fact(two, "acme", position)).items[0].facts) == 1
+    assert parse_profile(drop_fact(two, "acme", 1)).items[0].facts == [NEW]
+    if layout != "flow":
+        assert parse_profile(drop_fact(LAYOUTS[layout], "acme", 1)).items[0].facts == []
+
+
+def test_items_are_added_changed_and_removed() -> None:
+    first = Item(id="new", title=Text(en="Nurse"), org=Text(en="St. Olaf: Ward"), start="2020-01", facts=[NEW])
+    source = add_item("", first, 'Ada "A" Berg')
+    assert parse_profile(source).name == 'Ada "A" Berg'
+    assert parse_profile(source).items[0].id == "st-olaf-ward"
+    source = source.replace("start: 2020-01", "start: 2020-01  # contract").replace("items:", "# mine\nitems:")
+    source = add_item(source, Item(id="new", title=Text(zh="志愿者"), kind="other"))
+    assert [i.id for i in parse_profile(source).items] == ["st-olaf-ward", "item"]
+    new = {
+        "title": Text(en="Head nurse", zh="护士长"),
+        "org": None,
+        "start": "2019-05",
+        "skills": ["ICU", "C#"],
+    }
+    changed = parse_profile(source).items[0].model_copy(update=new)
+    after = edit_item(source, changed)
+    assert parse_profile(after).items[0] == changed
+    assert "2019-05  # contract" in after and "# mine" in after
+    assert edit_item(after, changed) == after
+    left = drop_item(after, "st-olaf-ward")
+    assert [i.id for i in parse_profile(left).items] == ["item"]
+    assert parse_profile(drop_item(left, "item")).items == []
+    assert len(parse_profile(add_item(drop_item(left, "item"), first)).items) == 1
+
+
+@pytest.mark.parametrize("layout", LAYOUTS)
+def test_items_can_be_added_to_any_file(layout: str) -> None:
+    item = Item(id="new", title=Text(en="Tutor"), end="present", start="2024-02")
+    assert parse_profile(add_item(LAYOUTS[layout], item)).items[-1].title.en == "Tutor"
+
+
+def test_evidence_can_be_started_without_a_file(tmp_path: Path) -> None:
+    client = TestClient(create_app(Service(Store(tmp_path / "new.db"))), base_url="http://localhost")
+    body = {"name": "Ada", "title": "Nurse", "facts": ["Trained 4 nurses."], "base_version": 0}
+    made = client.put("/api/profile/items", json=body).json()
+    assert (made["profile"]["name"], made["facts"], made["version"]) == ("Ada", 1, 1)
+    dates = {"id": "nurse", "title": "Nurse", "start": "2024-01", "end": "2023-01", "base_version": 1}
+    assert client.put("/api/profile/items", json=dates).json()["code"] == "dates_reversed"
+    gone = client.delete("/api/profile/facts?item=nurse&position=1&base_version=1").json()
+    assert gone["facts"] == 0
+    assert client.delete("/api/profile/items?item=nurse&base_version=2").json()["profile"]["items"] == []
+    gone = client.delete("/api/profile/items?item=nurse&base_version=3")
+    assert gone.json()["code"] == "fact_not_placed"
+
+
 def test_an_invalid_field_is_shown_with_its_line() -> None:
     source = "name: A\nitems:\n  - id: acme\n    title: Engineer\n    start: March\n"
     with pytest.raises(ProfileError) as caught:
         parse_profile(source)
     assert (caught.value.line, caught.value.detail) == (5, "items.0.start: March")
+
+
+@pytest.mark.parametrize(
+    ("text", "title", "org", "location"),
+    [
+        ("Data Analyst\nFjordline Analytics\n\nWe need SQL.", "Data Analyst", "Fjordline Analytics", ""),
+        ("Data Analyst\nBank of Norway · Oslo\nWe need SQL.", "Data Analyst", "Bank of Norway", "Oslo"),
+        ("Data Analyst\nAbout the role\nWe need SQL.", "Data Analyst", "", ""),
+        ("Data Analyst\nWe need SQL and Python.", "Data Analyst", "", ""),
+        ("招聘：高级后端工程师\n北岸科技有限公司\n要求", "高级后端工程师", "北岸科技有限公司", ""),
+        ("岗位名称：护士长\n岗位职责", "护士长", "", ""),
+        ("Position: Nurse at St. Olaf, Bergen", "Nurse", "St. Olaf", "Bergen"),
+    ],
+)
+def test_the_head_of_a_posting_is_read(
+    service: Service, text: str, title: str, org: str, location: str
+) -> None:
+    assert service.headline(text) == {"title": title, "org": org, "location": location}
+
+
+def test_the_job_list_counts_open_sentences(service: Service) -> None:
+    job_id = service.add_job("Nurse\nRequirements\n- Python", "", "", "", "")
+    service.save_draft(job_id, "letter", "I cut costs by 88.7%.", 0)
+    row = next(row for row in service.jobs() if row["id"] == job_id)
+    assert (row["blocked"], row["review"]) == (1, 0)

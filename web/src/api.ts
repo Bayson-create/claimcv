@@ -18,6 +18,8 @@ export interface Match { requirement: { text: string; kind: "must" | "plus" }; s
 export interface JobRow {
   id: number; title: string; org: string; location: string; status: Status; origin: string;
   decision: Decision; score: number; must_covered: number; must_total: number;
+  /** Sentences of its letter and CV that are not settled. */
+  blocked: number; review: number;
 }
 export interface JobDetail {
   id: number; status: Status; language: Lang;
@@ -25,9 +27,15 @@ export interface JobDetail {
   match: { decision: Decision; score: number; must_covered: number; must_total: number; matches: Match[] };
   drafts: Record<Kind, Draft | null>;
 }
+export type ItemKind = keyof Messages["kind"];
 export interface Item {
-  id: string; kind: string; title: Text; org: Text | null; start: string | null; end: string | null;
+  id: string; kind: ItemKind; title: Text; org: Text | null; start: string | null; end: string | null;
   facts: Text[]; skills: string[];
+}
+/** A plain string is stored under the language it is written in. */
+export interface ItemBody {
+  id?: string; name?: string; kind: ItemKind; title: string | Text; org: string | Text | null;
+  start: string | null; end: string | null; skills: string[]; facts?: string[];
 }
 export interface Profile {
   version: number; source: string; years: number; facts: number; disagree: string[];
@@ -66,6 +74,7 @@ export const api = {
   job: (id: number) => call<JobDetail>("GET", `/jobs/${id}`),
   addJob: (body: { text: string; title: string; org: string; location: string; url: string }) =>
     call<{ id: number }>("POST", "/jobs", body),
+  headline: (text: string) => call<{ title: string; org: string; location: string }>("POST", "/jobs/headline", { text }),
   setStatus: (id: number, status: Status) => call<JobDetail>("PATCH", `/jobs/${id}`, { status }),
   deleteJob: (id: number) => call<void>("DELETE", `/jobs/${id}`),
   check: (text: string, job_id: number, kind: Kind) => call<Report>("POST", "/check", { text, job_id, kind }),
@@ -77,6 +86,10 @@ export const api = {
   exportUrl: (id: number, kind: Kind, format: Format, acknowledge: boolean) =>
     `/api/jobs/${id}/${kind}/export?format=${format}${acknowledge ? "&acknowledge=true" : ""}`,
   profile: () => call<Profile>("GET", "/profile"),
+  putItem: (body: ItemBody & { base_version: number }) => call<Profile>("PUT", "/profile/items", body),
+  dropItem: (item: string, base: number) => call<Profile>("DELETE", `/profile/items?item=${item}&base_version=${base}`),
+  dropFact: (item: string, position: number, base: number) =>
+    call<Profile>("DELETE", `/profile/facts?item=${item}&position=${position}&base_version=${base}`),
   saveProfile: (source: string, base_version: number) => call<Profile>("PUT", "/profile", { source, base_version }),
   setFact: (body: { item: string; position?: number; en: string; zh: string; base_version: number }) => call<Profile>("PUT", "/profile/facts", body),
   editJob: (id: number, body: { title: string; org: string; location: string }) => call<JobDetail>("PUT", `/jobs/${id}`, body),

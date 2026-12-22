@@ -26,11 +26,11 @@ function Board({ source, reload }: { source: Source; reload: () => Promise<void>
   const describe = useErrorText();
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
+  const [message, setMessage] = useState<{ text: string; bad: boolean; added?: number } | null>(null);
   const scan = () => {
     setBusy(true);
     api.scan(source.id)
-      .then((result) => { setMessage({ text: t("scan_result", result), bad: false }); return reload(); })
+      .then((result) => { setMessage({ text: t("scan_result", result), bad: false, added: result.added }); return reload(); })
       .catch((error: unknown) => setMessage({ text: describe(error), bad: true }))
       .finally(() => setBusy(false));
   };
@@ -42,7 +42,7 @@ function Board({ source, reload }: { source: Source; reload: () => Promise<void>
       <div>
         <strong>{source.org}</strong>
         <span>{`${source.provider}:${source.board} · ${when}`}</span>
-        {message && <span role="status" className={message.bad ? "error" : "good"}>{message.text}</span>}
+        {message && <span role="status" className={message.bad ? "error" : "good"}>{message.text}{message.added ? <> <a href="#/">{t("view_jobs")}</a></> : null}</span>}
       </div>
       <button className="button" disabled={busy} onClick={scan}>{t(busy ? "scanning" : "scan")}</button>
       <button className="button quiet square" aria-label={`${t("delete")} ${source.org}`} onClick={() => setRemoving(true)}>
@@ -60,9 +60,11 @@ function AddBoard({ onClose, onSaved }: { onClose: () => void; onSaved: () => vo
   const [board, setBoard] = useState("");
   const [org, setOrg] = useState("");
   const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    api.addSource(board, org).then(onSaved, setError);
+    setBusy(true);
+    api.addSource(board, org).then(onSaved, setError).finally(() => setBusy(false));
   };
   return (
     <Dialog title={t("add_board")} onClose={onClose}>
@@ -72,7 +74,7 @@ function AddBoard({ onClose, onSaved }: { onClose: () => void; onSaved: () => vo
         {error !== null && <p className="error" role="alert">{describe(error)}</p>}
         <footer>
           <button type="button" className="button" onClick={onClose}>{t("cancel")}</button>
-          <button className="button primary">{t("save")}</button>
+          <button className="button primary" disabled={busy}>{t("save")}</button>
         </footer>
       </form>
     </Dialog>

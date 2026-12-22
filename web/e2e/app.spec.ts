@@ -10,7 +10,7 @@ test("a blocked claim leads to its receipt and stops the export", async ({ page 
   await expect(page.locator(".slips")).toContainText("45% is not in your evidence");
   await expect(page.locator(".slips .receipt")).toContainText("38%");
   await page.getByRole("button", { name: "Export", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "4 sentences are not settled" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /2 blocked, 2 to review/ })).toBeVisible();
 });
 
 test("fixing a sentence updates the verdict while typing and saves a version", async ({ page }) => {
@@ -88,6 +88,7 @@ test("a missing fact is added next to the sentence that needs it", async ({ page
   const letter = page.getByRole("textbox", { name: "Letter" });
   await letter.fill("I cut parser crashes by 37%.");
   await page.getByRole("button", { name: "Add evidence" }).click();
+  await page.getByLabel("Where").selectOption({ index: 1 });
   await page.getByRole("dialog").getByRole("textbox", { name: "In English" }).fill("Cut parser crashes by 37%.");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(page.locator(".counts")).toHaveText("1 verified");
@@ -97,10 +98,12 @@ test("a missing fact is added next to the sentence that needs it", async ({ page
 test("a failed check does not keep an old verdict", async ({ page }) => {
   await page.goto("/#/jobs/3");
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.waitForResponse("**/api/check");
-  await page.route("**/api/check", (route) => route.abort());
   const letter = page.getByRole("textbox", { name: "Letter" });
-  await letter.fill((await letter.inputValue()).replace("38%", "99%"));
+  await letter.fill("I reduced PostgreSQL storage cost by 38%.");
+  await expect(page.locator(".counts")).toHaveText("1 verified");
+  await page.route("**/api/check", (route) => route.abort());
+  await letter.fill("I reduced PostgreSQL storage cost by 99%.");
+  await expect(page.locator(".counts")).toHaveText("");
   await expect(page.locator(".bench-bar .error")).toBeVisible();
   await expect(page.locator(".mirror mark.verified", { hasText: "99%" })).toHaveCount(0);
   await page.unroute("**/api/check");
@@ -134,4 +137,39 @@ test("the name and employer of a job can be corrected", async ({ page }) => {
   await page.getByLabel("Employer").fill("Renamed Ltd");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(page.locator(".summary")).toContainText("Renamed Ltd");
+});
+
+test("an experience is added, corrected and deleted without a source file", async ({ page }) => {
+  await page.goto("/#/evidence");
+  await page.getByRole("button", { name: "Add experience" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Role, project or degree").fill("Lighthouse keeper");
+  await dialog.getByLabel("Start").fill("2019-04");
+  await dialog.getByLabel("Skills").fill("Radio, First aid");
+  await dialog.getByLabel(/^Fact/).fill("Kept 3 lamps lit.");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Keep editing" }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  const item = page.locator(".item", { hasText: "Lighthouse keeper" });
+  await expect(item).toContainText("2019-04 – present");
+  await expect(item.locator(".receipt")).toContainText("Kept 3 lamps lit.");
+  await item.getByRole("button", { name: /Edit fact/ }).click();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog", { name: "Delete this fact?" }).getByRole("button", { name: "Delete" }).click();
+  await expect(item.locator(".receipt")).toHaveCount(0);
+  await item.getByRole("button", { name: /Edit experience/ }).click();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog", { name: /and its facts/ }).getByRole("button", { name: "Delete" }).click();
+  await expect(item).toHaveCount(0);
+});
+
+test("the head of a pasted posting is filled in and can be corrected before saving", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add posting" }).click();
+  await page.getByLabel("Job posting").fill("Data Analyst\nFjordline Analytics\n\nRequirements\n- Python");
+  await expect(page.getByLabel("Employer")).toHaveValue("Fjordline Analytics");
+  await page.getByLabel("Title").fill("Senior Analyst");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Senior Analyst");
+  await expect(page.locator(".summary")).toContainText("Fjordline Analytics");
 });

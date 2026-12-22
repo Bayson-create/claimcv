@@ -15,10 +15,10 @@ from .core.compose import compose_cv, compose_letter, pick_language
 from .core.evidence import EvidenceIndex, strip_refs
 from .core.jobs import dedup_key, parse_job
 from .core.match import match_job
-from .core.models import CheckReport, Decision, Job, Lang, MatchReport, Profile, Text
+from .core.models import CheckReport, Decision, Item, Job, Lang, MatchReport, Profile, Text
 from .export import Format, render
 from .llm import Writer
-from .profile_io import parse_profile, set_fact
+from .profile_io import add_item, drop_fact, drop_item, edit_item, parse_profile, set_fact
 from .sources import Board, fetch_board, parse_board
 from .store import Store
 
@@ -66,14 +66,32 @@ class Service:
         self.store.save_profile(source, base_version)
         return self.profile()
 
+    def _evidence(self) -> str:
+        _, source = self.store.profile_source()
+        if not source:
+            raise ServiceError("no_evidence")
+        return str(source)
+
     def set_fact(self, item: str, position: int | None, en: str, zh: str, base_version: int) -> dict[str, Any]:
         en, zh = (" ".join(text.split()) for text in (en, zh))
         if not en and not zh:
             raise ServiceError("fact_empty")
+        return self.save_profile(set_fact(self._evidence(), item, position, Text(en=en, zh=zh)), base_version)
+
+    def drop_fact(self, item: str, position: int, base_version: int) -> dict[str, Any]:
+        return self.save_profile(drop_fact(self._evidence(), item, position), base_version)
+
+    def put_item(self, item: Item, name: str, base_version: int) -> dict[str, Any]:
+        """Change the item with this id, or add one when the id is new."""
+        if item.start and item.end and item.end != "present" and item.end < item.start:
+            raise ServiceError("dates_reversed")
         _, source = self.store.profile_source()
-        if not source:
-            raise ServiceError("no_evidence")
-        return self.save_profile(set_fact(source, item, position, Text(en=en, zh=zh)), base_version)
+        known = {i.id for i in parse_profile(source).items} if source else set()
+        after = edit_item(source, item) if item.id in known else add_item(source or "", item, name)
+        return self.save_profile(after, base_version)
+
+    def drop_item(self, item: str, base_version: int) -> dict[str, Any]:
+        return self.save_profile(drop_item(self._evidence(), item), base_version)
 
     # -- jobs
 
@@ -87,6 +105,11 @@ class Service:
         job = parse_job(text, title=title, org=org, location=location, url=url)
         job_id, _ = self.store.add_job(job, dedup_key(url=url, org=org, title=job.title))
         return job_id
+
+    def headline(self, text: str) -> dict[str, str]:
+        """What a posting says about itself, to be corrected before it is saved."""
+        job = parse_job(text[:MAX_TEXT])
+        return {"title": job.title, "org": job.org, "location": job.location}
 
     def edit_job(self, job_id: int, title: str, org: str, location: str) -> None:
         if not title.strip():
@@ -112,10 +135,20 @@ class Service:
                     "score": report.score,
                     "must_covered": report.must_covered,
                     "must_total": report.must_total,
+                    **self._open_claims(row["id"], job, index),
                 }
             )
         order = {Decision.pursue: 0, Decision.consider: 1, Decision.skip: 2}
         return sorted(rows, key=lambda r: (order[r["decision"]], -r["score"], -r["id"]))
+
+    def _open_claims(self, job_id: int, job: Job, index: EvidenceIndex) -> dict[str, int]:
+        """Changed evidence can unsettle a letter written long ago, so the list says which."""
+        reports = [
+            check_text(draft["text"], index, job, letter=kind == "letter")
+            for kind in ("letter", "cv")
+            if (draft := self.store.draft(job_id, kind))
+        ]
+        return {"blocked": sum(r.blocked for r in reports), "review": sum(r.review for r in reports)}
 
     def job(self, job_id: int) -> dict[str, Any]:
         row = self.store.job(job_id)

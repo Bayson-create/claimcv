@@ -135,7 +135,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
 
 export function Field(props: {
   label: string; value: string; onChange: (value: string) => void; optional?: boolean; rows?: number;
-  type?: string; placeholder?: string; autoFocus?: boolean;
+  type?: string; placeholder?: string; autoFocus?: boolean; pattern?: string; disabled?: boolean;
 }) {
   const { t } = useText();
   const shared = {
@@ -143,12 +143,13 @@ export function Field(props: {
     placeholder: props.placeholder,
     required: !props.optional,
     autoFocus: props.autoFocus,
+    disabled: props.disabled,
     onChange: (event: { target: { value: string } }) => props.onChange(event.target.value),
   };
   return (
     <label className="field">
       <span>{props.label}{props.optional && <small>{t("optional")}</small>}</span>
-      {props.rows ? <textarea rows={props.rows} {...shared} /> : <input type={props.type ?? "text"} {...shared} />}
+      {props.rows ? <textarea rows={props.rows} {...shared} /> : <input type={props.type ?? "text"} pattern={props.pattern} {...shared} />}
     </label>
   );
 }
@@ -177,4 +178,24 @@ export function Confirm({ title, action, onYes, onNo, no }: { title: string; act
       </footer>
     </Dialog>
   );
+}
+
+/** Asks before typed text is thrown away. `confirm` must be rendered outside the form. */
+export function useLeave(dirty: boolean, onClose: () => void) {
+  const { t } = useText();
+  const [asking, setAsking] = useState(false);
+  const leave = () => (dirty ? setAsking(true) : onClose());
+  const confirm = asking && <Confirm title={t("discard_question")} action={t("discard")} no={t("keep_editing")} onNo={() => setAsking(false)} onYes={onClose} />;
+  return { leave, confirm };
+}
+
+/** A short word about what just happened, always inside the window. */
+export function useNotice() {
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  return { setNotice, toast: <p className="toast" role="status">{notice && <><Icon name="check" />{notice}</>}</p> };
 }
