@@ -8,7 +8,7 @@
     "bound_added": "Your evidence says exactly {value}, not more",
     "number_counts_something_else": "In your evidence, {value} counts something else",
     "direction_reversed": "Your evidence says the opposite: {value}",
-    "mixed_sources": "Parts of this come from different places {value}",
+    "mixed_sources": "Parts of this come from different places: {value}",
     "skill_only_in_posting": "{value} is in the posting, but not in your evidence",
     "skill_without_evidence": "{value} is not in your evidence",
     "name_only_in_posting": "{value} is in the posting, but not in your evidence",
@@ -63,6 +63,7 @@
     "offline": "ClaimCV is not running",
     "fact_empty": "Write the fact first",
     "fact_not_placed": "This fact has to be edited in the source",
+    "date_format": "Write the month like 2022-03",
     "dates_reversed": "The end is before the start"
   },
   "decision": {
@@ -172,7 +173,7 @@
     "import_resume": "Import JSON Resume",
     "next": "Next",
     "previous": "Previous",
-    "export_question": "{blocked} blocked, {review} to review",
+    "list_comma": ", ",
     "checking": "Checking",
     "draft_language": "Language of the text",
     "belongs_to": "Where",

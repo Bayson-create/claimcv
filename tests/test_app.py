@@ -705,6 +705,14 @@ def test_an_invalid_field_is_shown_with_its_line() -> None:
         ("【招聘】后端工程师\n要求", "后端工程师", "", ""),
         ("Data Analyst\nBerlin, Germany\nWe need SQL.", "Data Analyst", "", "Berlin, Germany"),
         ("Data Analyst\nStockholm\nWe need SQL.", "Data Analyst", "", "Stockholm"),
+        ("Data Analyst\nEindhoven\nWe need SQL.", "Data Analyst", "", "Eindhoven"),
+        (
+            "About the job\nHarbor Health is hiring a Senior Nurse to lead the ward.",
+            "Senior Nurse",
+            "Harbor Health",
+            "",
+        ),
+        ("招聘运营\n岗位职责", "招聘运营", "", ""),
         ("Data Analyst\nAcme, Berlin\nWe need SQL.", "Data Analyst", "Acme", "Berlin"),
     ],
 )

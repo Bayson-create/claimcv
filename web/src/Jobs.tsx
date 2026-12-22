@@ -5,16 +5,22 @@ import { Dialog, Field, Icon, Pending, VERDICT_ICON, useErrorText, useLoad, useS
 
 export function Jobs() {
   const { t, m } = useText();
-  const { data, error, reload } = useLoad(api.jobs, "jobs");
+  const { data: all, error, reload } = useLoad(() => Promise.all([api.jobs(), api.profile()]), "jobs");
   const [adding, setAdding] = useState(false);
-  if (!data) return <Pending error={error} retry={reload} />;
+  if (!all) return <Pending error={error} retry={reload} />;
+  const [data, profile] = all;
   return (
     <div className="page">
       <div className="title-row">
         <h1>{t("jobs")}</h1>
         <button className="button primary" onClick={() => setAdding(true)}><Icon name="plus" />{t("add_job")}</button>
       </div>
-      {data.length === 0 && <p className="empty">{t("no_jobs")}</p>}
+      {data.length === 0 && (
+        <div className="empty">
+          <p>{t("no_jobs")}</p>
+          {profile.facts === 0 && <div className="row"><a className="button" href="#/evidence">{t("add_evidence")}</a></div>}
+        </div>
+      )}
       <ul className="jobs" hidden={data.length === 0}>
         {data.map((job) => (
           <li key={job.id}>
@@ -88,8 +94,8 @@ function AddJob({ onClose }: { onClose: () => void }) {
           <Field label={t("location")} value={form.location} onChange={set("location")} optional />
           <Field label={t("link")} value={form.url} onChange={set("url")} type="url" placeholder="https://" optional />
         </div>
-        {error !== null && <p className="error" role="alert">{describe(error)}</p>}
         <footer>
+          {error !== null && <p className="error" role="alert">{describe(error)}</p>}
           <button type="button" className="button" onClick={onClose}>{t("cancel")}</button>
           <button className="button primary" disabled={busy}>{t("save")}</button>
         </footer>

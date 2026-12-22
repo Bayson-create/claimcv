@@ -20,7 +20,6 @@ function firstOpen(claims: Claim[]): number {
 
 export function JobPage({ id }: { id: number }) {
   const { t, m } = useText();
-  const describe = useErrorText();
   const page = useLoad(() => Promise.all([api.job(id), api.profile(), api.state()]), id);
   const [kind, setKind] = useState<Kind>("letter");
   const [editing, setEditing] = useState(false);
@@ -30,9 +29,8 @@ export function JobPage({ id }: { id: number }) {
   const [popup, setPopup] = useState<Popup>(null);
   const [format, setFormat] = useState<Format>("docx");
   const [busy, setBusy] = useState(false);
-  const { setNotice, toast } = useNotice();
+  const { setNotice, setFailure: setError, toast } = useNotice();
   const [actions, setActions] = useState<HTMLElement | null>(null);
-  const [error, setError] = useState<unknown>(null);
 
   const data = page.data;
   const draft = data?.[0].drafts[kind] ?? null;
@@ -125,7 +123,7 @@ export function JobPage({ id }: { id: number }) {
           <div className={`draft-bar${editing ? " editing-bar" : ""}`}>
             <div className="segments" role="group" aria-label={`${t("letter")} / ${t("cv")}`}>
               {(["letter", "cv"] as const).map((value) => (
-                <button key={value} disabled={editing} aria-pressed={kind === value} onClick={() => { setKind(value); setError(null); }}>{t(value)}</button>
+                <button key={value} disabled={editing} aria-pressed={kind === value} onClick={() => { setKind(value); setError(null); }}>{t(value)}{kind !== value && <OpenMark draft={detail.drafts[value]} />}</button>
               ))}
             </div>
             <div className="row" id="draft-actions" ref={setActions}>
@@ -133,7 +131,6 @@ export function JobPage({ id }: { id: number }) {
               {exporter}
             </div>
           </div>
-          {error !== null && <p className="error" role="alert">{describe(error)}</p>}
           {!draft ? (
             <div className="paper blank">
               <p className="empty">{t(busy ? "writing" : profile.facts ? "no_draft" : "no_evidence_yet")}</p>
@@ -171,7 +168,7 @@ export function JobPage({ id }: { id: number }) {
       {popup === "delete" && <Confirm title={t("delete_question")} action={t("delete")} onNo={() => setPopup(null)}
         onYes={() => api.deleteJob(id).then(() => { location.hash = "#/"; })} />}
       {popup === "open" && draft && (
-        <Dialog title={t("export_question", { blocked: draft.report.blocked, review: draft.report.review })} onClose={() => setPopup(null)}>
+        <Dialog title={(["blocked", "review"] as const).filter((v) => draft.report[v] > 0).map((v) => t(`${v}_count`, { value: draft.report[v] })).join(t("list_comma"))} onClose={() => setPopup(null)}>
           <div className="open-claims">
             {draft.report.claims.map((claim, index) => isOpen(claim) && (
               <button key={index} onClick={() => { setPopup(null); setSelected(index); setEditing(true); }}>
@@ -208,8 +205,8 @@ function JobForm({ detail, onSaved, onClose }: { detail: JobDetail; onSaved: (ne
         <Field label={t("title")} value={form.title} onChange={set("title")} autoFocus />
         <Field label={t("employer")} value={form.org} onChange={set("org")} optional />
         <Field label={t("location")} value={form.location} onChange={set("location")} optional />
-        {error !== null && <p className="error" role="alert">{describe(error)}</p>}
         <footer>
+          {error !== null && <p className="error" role="alert">{describe(error)}</p>}
           <button type="button" className="button" onClick={leave}>{t("cancel")}</button>
           <button className="button primary" disabled={busy}>{t("save")}</button>
         </footer>
@@ -363,6 +360,15 @@ function Workbench({ id, kind, draft, items, editing, busy, actions, revision, o
       {leaving && <Confirm title={t("discard_question")} action={t("discard")} no={t("keep_editing")} onNo={() => setLeaving(false)} onYes={() => { stash.clear(); onClose(); }} />}
     </div>
   );
+}
+
+/** What waits in the draft that is not on screen. */
+function OpenMark({ draft }: { draft: Draft | null }) {
+  const { t } = useText();
+  const verdict = draft?.report.blocked ? "blocked" : "review";
+  const value = draft?.report[verdict] ?? 0;
+  if (!value) return null;
+  return <span className={`tag ${verdict}`} title={t(`${verdict}_count`, { value })}><Icon name={VERDICT_ICON[verdict]} />{value}</span>;
 }
 
 function Reasons({ claim }: { claim: Claim }) {

@@ -76,7 +76,7 @@ class ItemIn(Body):
     start: str | None = None
     end: str | None = None
     skills: list[str] = Field(default_factory=list, max_length=60)
-    facts: list[Text] = Field(default_factory=list, max_length=1)
+    facts: list[Text] = Field(default_factory=list, max_length=40)
     base_version: int
 
 

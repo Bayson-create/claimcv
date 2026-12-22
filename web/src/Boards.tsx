@@ -72,8 +72,8 @@ function AddBoard({ onClose, onSaved }: { onClose: () => void; onSaved: () => vo
       <form onSubmit={submit}>
         <Field label={t("board_address")} value={board} onChange={setBoard} placeholder="https://jobs.lever.co/acme" autoFocus />
         <Field label={t("employer")} value={org} onChange={setOrg} optional />
-        {error !== null && <p className="error" role="alert">{describe(error)}</p>}
         <footer>
+          {error !== null && <p className="error" role="alert">{describe(error)}</p>}
           <button type="button" className="button" onClick={leave}>{t("cancel")}</button>
           <button className="button primary" disabled={busy}>{t("save")}</button>
         </footer>

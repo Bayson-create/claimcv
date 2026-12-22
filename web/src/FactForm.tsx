@@ -32,7 +32,7 @@ export function FactForm({ profile, item, position, quote, uses, onSaved, onClos
   const { leave, confirm } = useLeave(dirty, onClose);
   const run = (work: Promise<Profile>) => {
     setBusy(true);
-    work.then(onSaved, (e: unknown) => { setError(e); setBusy(false); setDeleting(false); });
+    work.then(onSaved, (e: unknown) => { setError(e); setBusy(false); });
   };
   const save = () => run(api.setFact({ item: home, ...(position && { position }), ...text, base_version: profile.version }));
   if (home === "new") return <ItemForm profile={profile} quote={quote} onSaved={onSaved} onClose={onClose} />;
@@ -55,8 +55,8 @@ export function FactForm({ profile, item, position, quote, uses, onSaved, onClos
           <Field key={name} label={t(name === "en" ? "in_english" : "in_chinese")} rows={3} autoFocus={i === 0}
             optional={text[name === "en" ? "zh" : "en"].trim() !== ""} value={text[name]} onChange={(value) => setText({ ...text, [name]: value })} />
         ))}
-        {error !== null && <p className="error" role="alert">{describe(error)}</p>}
         <footer>
+          {error !== null && <p className="error" role="alert">{describe(error)}</p>}
           {position && <button type="button" className="button quiet remove" disabled={busy} onClick={() => setDeleting(true)}>{t("delete")}</button>}
           <button type="button" className="button" onClick={leave}>{t("cancel")}</button>
           <button className="button primary" disabled={busy || !(text.en.trim() || text.zh.trim())}>{t("save")}</button>
@@ -64,7 +64,7 @@ export function FactForm({ profile, item, position, quote, uses, onSaved, onClos
       </form>
       {confirm}
       {deleting && position && <Confirm title={t("delete_fact_question")} action={t("delete")} onNo={() => setDeleting(false)}
-        onYes={() => run(api.dropFact(home, position, profile.version))}>
+        onYes={() => api.dropFact(home, position, profile.version).then(onSaved)}>
         <p className="quote">{pick(old, lang)}</p>{uses}
       </Confirm>}
     </Dialog>

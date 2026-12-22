@@ -117,6 +117,15 @@ _AT = re.compile(
 _HIRING = re.compile(
     r"^(?P<org>[\u3400-\u9fffA-Za-z0-9（）()·]{2,30}?)\s*(?:诚聘|招聘|急聘)[:：\s]*(?P<title>.{2,40})$"
 )
+_IS_HIRING = re.compile(
+    r"^(?P<org>[A-Z0-9][^,.:|]{1,60}?) (?:is|are) (?:hiring|looking for|seeking|recruiting) (?:an? )?"
+    r"(?P<title>[^,.;:]{3,80}?)(?=\s+(?:to|who|that|in|for|with|based)\b|\s*[,.;:]|$)"
+)
+# Boards print such a line above the posting itself.
+_COVER_LINE = re.compile(
+    r"(?i)^(?:about (?:the|this) (?:job|role|position)|job (?:description|details|summary)"
+    r"|职位描述|岗位描述|职位详情)\s*[:：]?$"
+)
 _LABELS = {
     "title": re.compile(
         r"(?mi)^\W*(?:job title|position|role|职位(?:名称)?|岗位(?:名称)?)\s*[:：]\s*(.{2,80})$"
@@ -129,7 +138,7 @@ _LABELS = {
 _PREFIX = re.compile(
     r"^(?:(?:诚聘|招聘|急聘)?(?:岗位|职位)?(?:名称)?[:：]|[【\[](?:诚聘|招聘|急聘)[】\]]\s*"
     # In "招聘专员" the first word belongs to the title.
-    r"|(?:诚聘|招聘|急聘)\s*(?!专员|经理|主管|顾问|总监|助理|负责人|专家|HR)(?=[\u3400-\u9fffA-Z])"
+    r"|(?:诚聘|招聘|急聘)\s*(?!专员|经理|主管|顾问|总监|助理|负责人|专家|运营|协调|HR|BP)(?=[\u3400-\u9fffA-Z])"
     r"|(?:job title|position|role|we are hiring|now hiring|hiring)\s*[:：-]\s*)\s*",
     re.I,
 )
@@ -141,7 +150,8 @@ _NAME_LINE = re.compile(
 )
 # "Berlin, Germany" is a place. A missing employer is better than a wrong one in the letter.
 _PLACE_LINE = re.compile(
-    r"^(?:Amsterdam|Barcelona|Beijing|Berlin|Boston|Brussels|Chicago|Copenhagen|Dublin|Geneva|Gothenburg|Hamburg"
+    r"^(?:Aarhus|Amsterdam|Austin|Barcelona|Beijing|Bergen|Berlin|Boston|Bristol|Brussels|Cambridge|Chicago|Copenhagen|Dublin"
+    r"|Edinburgh|Eindhoven|Geneva|Gothenburg|Hamburg"
     r"|Helsinki|Hong Kong|Lisbon|London|Los Angeles|Lyon|Madrid|Malm[oö]|Milan|Munich|New York|Oslo|Paris"
     r"|Prague|Rome|San Francisco|Seattle|Shanghai|Shenzhen|Singapore|Stockholm|Sydney|Tokyo"
     r"|Toronto|Uppsala|Vienna|Warsaw|Zurich|北京|上海|深圳|广州|杭州|成都|南京|武汉|苏州|西安)(?:\s*[,，·(（/].*)?$"
@@ -159,10 +169,11 @@ _NOT_A_NAME = re.compile(
 
 def _headline(text: str) -> dict[str, str]:
     """Title, employer and place as far as the posting names them itself."""
-    lines = [line.strip("#* ") for line in text.splitlines() if line.strip("#* ")][:2]
+    lines = [line.strip("#* ") for line in text.splitlines() if line.strip("#* ")]
+    lines = [line for line in lines[:4] if not _COVER_LINE.match(line)][:2]
     first = lines[0] if lines else ""
     first = _PREFIX.sub("", first) or first
-    match = _AT.match(first) or _HIRING.match(first)
+    match = _IS_HIRING.match(first) or _AT.match(first) or _HIRING.match(first)
     found = {key: value.strip() for key, value in match.groupdict().items() if value} if match else {}
     if not match and len(lines) == 2 and len(lines[1]) <= 70 and not _NOT_A_NAME.search(lines[1]):
         if _PLACE_LINE.match(lines[1]):

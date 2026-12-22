@@ -8,7 +8,7 @@
     "bound_added": "证据写的就是 {value}，不是更多",
     "number_counts_something_else": "证据里的 {value} 指的是别的东西",
     "direction_reversed": "证据说的正好相反：{value}",
-    "mixed_sources": "这句话拼接了不同经历 {value}",
+    "mixed_sources": "这句话拼接了不同经历：{value}",
     "skill_only_in_posting": "{value} 只出现在招聘信息里，证据里没有",
     "skill_without_evidence": "证据里没有 {value}",
     "name_only_in_posting": "{value} 只出现在招聘信息里，证据里没有",
@@ -63,6 +63,7 @@
     "offline": "ClaimCV 没有运行",
     "fact_empty": "请先写下事实",
     "fact_not_placed": "这条事实只能在源文件里改",
+    "date_format": "月份请写成 2022-03 这样",
     "dates_reversed": "结束时间早于开始时间"
   },
   "decision": {
@@ -172,7 +173,7 @@
     "import_resume": "导入 JSON Resume",
     "next": "下一句",
     "previous": "上一句",
-    "export_question": "{blocked} 句拦下，{review} 句需复核",
+    "list_comma": "，",
     "checking": "核对中",
     "draft_language": "文稿语言",
     "belongs_to": "所属经历",

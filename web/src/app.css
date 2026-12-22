@@ -38,6 +38,7 @@ small { font-size: 14px; color: var(--soft); }
 .empty .error { margin-top: 16px; }
 .toast { position: fixed; z-index: 5; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 22px; background: var(--ink); color: var(--bg); font-weight: 500; white-space: nowrap; }
 .toast:empty { visibility: hidden; }
+.toast.bad { width: max-content; max-width: calc(100vw - 32px); padding: 8px 8px 8px 18px; background: var(--panel); color: var(--bad); border: 1px solid var(--bad); white-space: normal; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 .button, select { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 18px; border: 1px solid var(--line-strong); border-radius: 22px; background: var(--panel); text-decoration: none; font-weight: 500; white-space: nowrap; }
@@ -111,7 +112,6 @@ h2 { font-size: 19px; line-height: 1.35; font-weight: 600; }
 .requirement-proof { padding: 10px 0 18px; }
 
 .draft-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.draft > .error { margin-bottom: 12px; }
 .bench-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-height: 48px; margin-bottom: 8px; }
 .editing-bar { position: sticky; top: 0; z-index: 2; padding: 8px 0; background: var(--bg); box-shadow: 0 0 0 2px var(--bg); }
 .checking { color: var(--soft); }
@@ -239,7 +239,8 @@ dialog footer { position: sticky; bottom: 0; z-index: 1; display: flex; justify-
 .remove { margin-right: auto; color: var(--bad); }
 ::placeholder { color: var(--soft); opacity: 1; }
 .two { display: grid; align-items: start; grid-template-columns: 1fr 1fr; gap: 0 16px; }
-form > .error { margin-top: 12px; }
+dialog footer .error { flex-basis: 100%; }
+.segments .tag { margin-left: 6px; font-size: 14px; }
 .versions { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; }
 .versions ul { max-height: 50vh; overflow: auto; }
 .versions button { display: grid; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 6px; background: none; text-align: left; }
@@ -311,6 +312,14 @@ form > .error { margin-top: 12px; }
   .job-page > .title-row > .row > .square { position: absolute; top: 12px; right: 60px; }
   .job-page > .title-row > .row > .square:last-child { right: 16px; }
   .field .segments button { padding: 0 11px; }
+  .job-page > .back { margin-bottom: 0; }
+  .job-page > .title-row { gap: 8px; margin-bottom: 10px; }
+  .draft-bar { margin-bottom: 4px; }
+  dialog footer > .button { flex: 1 1 auto; }
+}
+@media (max-width: 999px) and (max-height: 640px) {
+  .dock { padding-bottom: 4px; }
+  .dock .receipt > p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .thread path { stroke-dasharray: 700; animation: draw .45s ease-out; }

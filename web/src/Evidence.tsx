@@ -25,7 +25,7 @@ export function Evidence({ focus }: { focus?: string }) {
   const dates = useDates();
   const { data, setData, error, reload } = useLoad(api.profile, "profile");
   const [jobs, setJobs] = useState<JobRow[]>([]);
-  const [affected, setAffected] = useState<JobRow[]>([]);
+  const [affected, setAffected] = useState<(JobRow & { more: Record<"blocked" | "review", number> })[]>([]);
   useEffect(() => void api.jobs().then(setJobs, () => undefined), []);
   const [source, setSource] = useState(() => hasStash("evidence"));
   const [form, setForm] = useState<{ item: string; position?: number } | null>(null);
@@ -45,16 +45,18 @@ export function Evidence({ focus }: { focus?: string }) {
     const changed = form?.position ? `${form.item}.${form.position}` : entry && entry !== "new" ? `${entry.id}.` : null;
     setData(next); setSource(false); setForm(null); setEntry(null); setFailed(null); setNotice(t("saved"));
     void api.jobs().then((now) => {
+      const old = (id: number) => jobs.find((job) => job.id === id);
       setAffected(now.filter((job) => {
-        const before = jobs.find((old) => old.id === job.id);
+        const before = old(job.id);
         return before && (before.blocked !== job.blocked || before.review !== job.review
           || (changed !== null && before.facts.some((fact) => (changed.endsWith(".") ? fact.startsWith(changed) : fact === changed))));
-      }));
+      }).map((job) => ({ ...job, more: { blocked: job.blocked - old(job.id)!.blocked, review: job.review - old(job.id)!.review } })));
       setJobs(now);
     }, () => undefined);
   };
   const uses = (reference: string) => {
-    const found = jobs.filter((job) => job.facts.includes(reference));
+    // A reference that ends in a dot stands for the whole entry.
+    const found = jobs.filter((job) => job.facts.some((fact) => (reference.endsWith(".") ? fact.startsWith(reference) : fact === reference)));
     if (!found.length) return null;
     return <span className="uses">{t("used_for")}{found.map((job) => <a key={job.id} href={`#/jobs/${job.id}`}>{job.org || job.title}</a>)}</span>;
   };
@@ -80,7 +82,7 @@ export function Evidence({ focus }: { focus?: string }) {
           <ul>{affected.map((job) => (
             <li key={job.id}><a href={`#/jobs/${job.id}`}>{[job.title, job.org].filter(Boolean).join(" · ")}</a>
               {(["blocked", "review"] as const).map((verdict) => job[verdict] > 0 && (
-                <span key={verdict} className={`tag ${verdict}`}><Icon name={VERDICT_ICON[verdict]} />{t(`${verdict}_count`, { value: job[verdict] })}</span>
+                <span key={verdict} className={`tag ${verdict}`}><Icon name={VERDICT_ICON[verdict]} />{t(`${verdict}_count`, { value: job[verdict] })}{job.more[verdict] > 0 && ` (+${job.more[verdict]})`}</span>
               ))}</li>
           ))}</ul>
         </section>
@@ -113,7 +115,7 @@ export function Evidence({ focus }: { focus?: string }) {
         </section>
       ))}
       {form && <FactForm profile={data} {...form} uses={form.position ? uses(`${form.item}.${form.position}`) : undefined} onClose={() => setForm(null)} onSaved={accept} />}
-      {entry && <ItemForm profile={data} item={entry === "new" ? undefined : entry} onClose={() => setEntry(null)} onSaved={accept} />}
+      {entry && <ItemForm profile={data} item={entry === "new" ? undefined : entry} uses={entry === "new" ? undefined : uses(`${entry.id}.`)} onClose={() => setEntry(null)} onSaved={accept} />}
       {toast}
     </div>
   );

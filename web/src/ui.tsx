@@ -137,7 +137,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
 
 export function Field(props: {
   label: string; value: string; onChange: (value: string) => void; optional?: boolean; rows?: number;
-  type?: string; placeholder?: string; autoFocus?: boolean; pattern?: string; disabled?: boolean;
+  type?: string; placeholder?: string; autoFocus?: boolean; tidy?: (value: string) => string; disabled?: boolean;
 }) {
   const { t } = useText();
   const shared = {
@@ -151,7 +151,9 @@ export function Field(props: {
   return (
     <label className="field">
       <span>{props.label}{props.optional && <small>{t("optional")}</small>}</span>
-      {props.rows ? <textarea rows={props.rows} {...shared} /> : <input type={props.type ?? "text"} pattern={props.pattern} {...shared} />}
+      {props.rows ? <textarea rows={props.rows} {...shared} /> : <input type={props.type ?? "text"} {...shared}
+        onBlur={() => props.tidy && props.onChange(props.tidy(props.value))}
+        onKeyDown={(event) => { if (props.tidy && event.key === "Enter") props.onChange(props.tidy(props.value)); }} />}
     </label>
   );
 }
@@ -183,8 +185,8 @@ export function Confirm({ title, action, onYes, onNo, no, children }: { children
   return (
     <Dialog title={title} onClose={onNo}>
       {children}
-      {error !== null && <p className="error" role="alert">{describe(error)}</p>}
       <footer>
+        {error !== null && <p className="error" role="alert">{describe(error)}</p>}
         <button className="button" onClick={onNo}>{no ?? t("cancel")}</button>
         <button className="button danger" disabled={busy} onClick={yes}>{action}</button>
       </footer>
@@ -204,10 +206,23 @@ export function useLeave(dirty: boolean, onClose: () => void) {
 /** A short word about what just happened, always inside the window. */
 export function useNotice() {
   const [notice, setNotice] = useState("");
+  const [failure, setFailure] = useState<unknown>(null);
+  const { t } = useText();
+  const describe = useErrorText();
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(""), 4000);
     return () => clearTimeout(timer);
   }, [notice]);
-  return { setNotice, toast: <p className="toast" role="status">{notice && <><Icon name="check" />{notice}</>}</p> };
+  const toast = (
+    <>
+      <p className="toast" role="status">{notice && failure === null && <><Icon name="check" />{notice}</>}</p>
+      {/* A failure can come from any end of a long page, so it stays in the window until it is closed. */}
+      {failure !== null && (
+        <div className="toast bad" role="alert"><Icon name="cross" /><span>{describe(failure)}</span>
+          <button className="button" onClick={() => setFailure(null)}>{t("close")}</button></div>
+      )}
+    </>
+  );
+  return { setNotice, setFailure, toast };
 }

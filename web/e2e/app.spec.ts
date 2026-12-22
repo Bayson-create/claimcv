@@ -144,19 +144,23 @@ test("an experience is added, corrected and deleted without a source file", asyn
   await page.getByRole("button", { name: "Add experience" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Role, project or degree").fill("Lighthouse keeper");
-  await dialog.getByLabel("Start").fill("2019-04");
+  await dialog.getByLabel("Start").fill("soon");
+  await dialog.getByRole("checkbox").check();
   await dialog.getByLabel("Skills").fill("Radio, First aid");
-  await dialog.getByLabel(/^Fact/).fill("Kept 3 lamps lit.");
+  await dialog.getByLabel(/^Fact/).fill("- Kept 3 lamps lit\n  through the winter.\n- Logged 40 ships.");
   await dialog.getByRole("button", { name: "Close" }).click();
   await page.getByRole("button", { name: "Keep editing" }).click();
   await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("2022-03");
+  await dialog.getByLabel("Start").fill("April 2019");
+  await dialog.getByRole("button", { name: "Save" }).click();
   const item = page.locator(".item", { hasText: "Lighthouse keeper" });
   await expect(item).toContainText("2019-04 – present");
-  await expect(item.locator(".receipt")).toContainText("Kept 3 lamps lit.");
-  await item.getByRole("button", { name: /Edit fact/ }).click();
+  await expect(item.locator(".receipt")).toHaveText([/Kept 3 lamps lit through the winter\./, /Logged 40 ships\./]);
+  await item.getByRole("button", { name: /Edit fact/ }).first().click();
   await dialog.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("dialog", { name: "Delete this fact?" }).getByRole("button", { name: "Delete" }).click();
-  await expect(item.locator(".receipt")).toHaveCount(0);
+  await expect(item.locator(".receipt")).toHaveCount(1);
   await item.getByRole("button", { name: /Edit experience/ }).click();
   await dialog.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("dialog", { name: /and its facts/ }).getByRole("button", { name: "Delete" }).click();
@@ -185,4 +189,15 @@ test("a corrected fact names the letters that rest on it", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await page.locator(".affected").getByRole("link", { name: /Norrland Grid/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Senior Backend Engineer");
+});
+
+test("a failed export says so where the person is", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 917 });
+  await page.route("**/export**", (route) => route.abort());
+  await page.goto("/#/jobs/3");
+  await page.locator(".draft-foot").getByRole("button", { name: "Export" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /Export/ }).click();
+  await expect(page.getByRole("alert")).toBeInViewport();
+  await page.getByRole("alert").getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
