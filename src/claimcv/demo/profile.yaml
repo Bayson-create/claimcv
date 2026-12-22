@@ -1,0 +1,57 @@
+# Fictional person, employers and numbers.
+name: Mira Halvorsen
+email: mira@example.com
+phone: "+47 000 00 000"
+location: Bergen, Norway
+links: [example.com/mira]
+languages:
+  - { name: English, level: C1 }
+  - { name: Norwegian, level: native }
+  - { name: Chinese, level: B1 }
+items:
+  - id: tidewatch
+    kind: work
+    title: { en: Backend Engineer, zh: 后端工程师 }
+    org: { en: Tidewatch Systems, zh: 潮望系统 }
+    start: 2023-02
+    end: present
+    skills: [Python, PostgreSQL, Kafka, Docker]
+    facts:
+      - en: Rebuilt the alert pipeline on Kafka and cut median alert latency from 9 minutes to 40 seconds.
+        zh: 基于 Kafka 重建告警管道，把告警延迟中位数从 9 分钟缩短到 40 秒。
+      - en: Reduced PostgreSQL storage cost by 38% by partitioning 2.1 billion sensor rows.
+        zh: 对 21 亿行传感器数据做分区，把 PostgreSQL 存储成本降低 38%。
+      - en: Mentored 2 junior engineers through their first production release.
+        zh: 指导 2 名初级工程师完成第一次生产发布。
+  - id: fennmark
+    kind: work
+    title: { en: Software Developer, zh: 软件开发工程师 }
+    org: { en: Fennmark Energy, zh: 芬马克能源 }
+    start: 2020-08
+    end: 2023-01
+    skills: [Python, FastAPI, Docker]
+    facts:
+      - en: Built a FastAPI service that schedules maintenance for 140 wind turbines.
+        zh: 用 FastAPI 开发维护排程服务，覆盖 140 台风力发电机。
+      - en: Led the move from manual releases to CI/CD, taking release time from 3 days to 2 hours.
+        zh: 主导从人工发布迁移到 CI/CD，把发布时间从 3 天缩短到 2 小时。
+      - en: Wrote the on-call handbook used by three teams.
+        zh: 编写了三个团队使用的值班手册。
+  - id: harbourmap
+    kind: project
+    title: { en: Harbour Map, zh: 港口地图 }
+    start: 2022-03
+    end: 2022-11
+    skills: [TypeScript, React]
+    facts:
+      - en: Published an open-source React map of 60 harbours with keyboard navigation throughout.
+        zh: 发布开源的 React 港口地图，收录 60 个港口，全程支持键盘操作。
+  - id: degree
+    kind: education
+    title: { en: BSc Computer Science, zh: 计算机科学学士 }
+    org: { en: Vestland Technical College, zh: 西地技术学院 }
+    start: 2017-08
+    end: 2020-06
+    facts:
+      - en: Thesis on anomaly detection in tide-gauge data, graded A.
+        zh: 毕业论文研究验潮数据的异常检测，成绩 A。

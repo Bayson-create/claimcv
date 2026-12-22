@@ -1,0 +1,46 @@
+# Fictional postings.
+- title: Senior Backend Engineer
+  org: Norrland Grid
+  location: Remote, Nordics
+  text: |
+    About the role
+    Norrland Grid keeps 300 substations online. You will own the event platform that decides which fault gets a crew first.
+
+    What you bring
+    - Strong Python and PostgreSQL in production
+    - Experience with Kafka or RabbitMQ
+    - 4+ years of backend experience
+    - You have improved latency in an alerting or monitoring system
+    - Fluent English
+
+    Nice to have
+    - Kubernetes and Terraform
+    - Mentoring junior engineers
+- title: 平台工程师
+  org: 云杉数据
+  location: 杭州
+  text: |
+    岗位职责
+    - 建设内部发布平台，服务 40 个研发小组
+
+    任职要求
+    - 熟悉 Python 与 Docker
+    - 有 CI/CD 平台建设经验
+    - 用 Kafka 搭建过数据管道
+    - 3年以上后端开发经验
+    - 熟练使用 Kubernetes
+
+    加分项
+    - 有开源项目
+- title: Machine Learning Lead
+  org: Oriole Health
+  location: Berlin
+  text: |
+    Requirements
+    - PhD in machine learning or a related field
+    - 8+ years of experience with PyTorch and deep learning
+    - Experience managing a research team
+    - German C1
+
+    Nice to have
+    - Kubernetes
