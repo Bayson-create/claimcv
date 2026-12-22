@@ -219,10 +219,10 @@ dialog footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 
 .field input:disabled { opacity: .5; }
 .field .segments { justify-self: start; font-weight: 400; max-width: 100%; }
 .tick { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
-.tick input { width: 20px; height: 20px; accent-color: var(--accent); }
+.tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
 .remove { margin-right: auto; color: var(--bad); }
 ::placeholder { color: var(--soft); opacity: 1; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.two { display: grid; align-items: start; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 form > .error { margin-top: 12px; }
 .versions { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; }
 .versions ul { max-height: 50vh; overflow: auto; }
