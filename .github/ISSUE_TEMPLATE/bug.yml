@@ -1,0 +1,12 @@
+name: Bug / 程序错误
+description: Something else is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: steps
+    attributes: { label: Steps, result and expected result / 步骤、实际结果和预期结果 }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version and system / 版本与系统, placeholder: "0.1.0, Windows 11, Python 3.12" }
+    validations: { required: true }

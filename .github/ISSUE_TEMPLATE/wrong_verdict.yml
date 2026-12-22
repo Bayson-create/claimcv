@@ -1,0 +1,16 @@
+name: Wrong verdict / 判断有误
+description: A true claim was blocked, or an invented one passed
+labels: [accuracy]
+body:
+  - type: textarea
+    id: claim
+    attributes: { label: The sentence / 那句话, description: "Please replace personal details. 请先替换个人信息。" }
+    validations: { required: true }
+  - type: textarea
+    id: evidence
+    attributes: { label: The evidence it was checked against / 对应的证据, render: yaml }
+    validations: { required: true }
+  - type: dropdown
+    id: expected
+    attributes: { label: Expected verdict / 应有的判断, options: [verified, review, blocked, not a claim] }
+    validations: { required: true }
